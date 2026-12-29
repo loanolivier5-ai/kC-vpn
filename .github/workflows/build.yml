@@ -22,7 +22,11 @@ jobs:
         run: flutter pub get
       - name: Generate Android folder if missing
         run: |
+          cp lib/main.dart /tmp/main.dart.bak
+          cp pubspec.yaml /tmp/pubspec.yaml.bak
           flutter create . --project-name kc_vpn --platforms android --org com.kcvpn.app --overwrite
+          cp /tmp/main.dart.bak lib/main.dart
+          cp /tmp/pubspec.yaml.bak pubspec.yaml
           ls android/gradle/wrapper/
       - name: Fix Gradle version
         run: |
