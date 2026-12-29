@@ -26,7 +26,7 @@ class PointVitesse {
 /// est créé pour l'utilisateur, puis transmise ici via [connecter].
 class VpnService extends ChangeNotifier {
   static const _interfaceName = 'kc_vpn';
-  final WireGuardFlutter _wireguard = WireGuardFlutter.instance;
+  final _wireguard = WireGuardFlutter.instance;
   final ConfigService _configService = ConfigService();
 
   KCVpnStatus status = KCVpnStatus.deconnecte;
