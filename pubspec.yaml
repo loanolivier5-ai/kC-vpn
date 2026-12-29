@@ -17,7 +17,7 @@ dependencies:
 
   # Tunnel WireGuard natif (Android)
   # Génère/active une connexion à partir d'une config .conf standard WireGuard
-  wireguard_flutter: ^0.1.6
+  wireguard_flutter: ^0.1.3
 
   # Stockage local (token, forfait actif, préférences, thème, langue)
   shared_preferences: ^2.2.3
