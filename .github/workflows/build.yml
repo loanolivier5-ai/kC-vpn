@@ -21,7 +21,10 @@ jobs:
         run: |
           if [ ! -d "android" ]; then
             flutter create . --project-name kc_vpn --platforms android --org com.kcvpn.app
-          fi
+          fi     
+      - name: Fix Gradle version
+        run:    sed -i 's/gradle-7.6.3-all.zip/gradle-8.5-all.zip/' android/gradle/wrapper/gradle-wrapper.properties
+          cat android/gradle/wrapper/gradle-wrapper.properties
       - name: Build APK
         run: flutter build apk --release
       - name: Upload APK
