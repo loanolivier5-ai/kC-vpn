@@ -29,8 +29,20 @@ jobs:
       - name: Enable desugaring
         run: |
           sed -i 's/targetCompatibility = JavaVersion.VERSION_17/targetCompatibility = JavaVersion.VERSION_17\n        isCoreLibraryDesugaringEnabled = true/' android/app/build.gradle.kts
-          grep -q "desugar_jdk_libs" android/app/build.gradle.kts || sed -i 's/dependencies {/dependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")/' android/app/build.gradle.kts
-          cat android/app/build.gradle.kts
+          python3 -c "
+          import pathlib
+          p = pathlib.Path('android/app/build.gradle.kts')
+          lines = p.read_text().splitlines()
+          out = []
+          done = False
+          for line in lines:
+              out.append(line)
+              if not done and 'dependencies' in line and '{' in line:
+                  out.append('    coreLibraryDesugaring(\"com.android.tools:desugar_jdk_libs:2.1.5\")')
+                  done = True
+          p.write_text('\n'.join(out) + '\n')
+          print(p.read_text())
+          "
       - name: Build APK
         run: flutter build apk --release
       - name: Upload APK
