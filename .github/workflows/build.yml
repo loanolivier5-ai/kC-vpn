@@ -30,14 +30,10 @@ jobs:
       - name: Fix Gradle and Kotlin versions
         run: |
           sed -i 's/gradle-7.6.3-all.zip/gradle-8.5-all.zip/' android/gradle/wrapper/gradle-wrapper.properties || true
-          sed -i 's/gradle-8.3-all.zip/gradle-8.5-all.zip/' android/gradle/wrapper/gradle-wrapper.properties || true
-          cat android/gradle/wrapper/gradle-wrapper.properties
-          echo "--- settings ---"
-          cat android/settings.gradle.kts || cat android/settings.gradle
-          sed -i 's/kotlin("android") version "1.9.0"/kotlin("android") version "2.0.0"/' android/settings.gradle.kts || true
-          sed -i 's/kotlin "1.9.0"/kotlin "2.0.0"/' android/settings.gradle.kts || true
-          sed -i 's/ext.kotlin_version = .1.9.0./ext.kotlin_version = "2.0.0"/' android/build.gradle || true
-          cat android/settings.gradle.kts || cat android/settings.gradle
+          sed -i -E 's/1\.7\.1/1.9.24/g' android/settings.gradle.kts android/settings.gradle android/build.gradle || true
+          sed -i -E 's/1\.9\.0/1.9.24/g' android/settings.gradle.kts android/settings.gradle android/build.gradle || true
+          cat android/settings.gradle.kts
+          cat android/build.gradle
       - name: Build APK
         run: flutter build apk --release
       - name: Upload APK
