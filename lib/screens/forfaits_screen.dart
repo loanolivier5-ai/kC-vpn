@@ -9,8 +9,8 @@ const String numeroWhatsAppAdmin = '237679682272';
 class ForfaitsScreen extends StatelessWidget {
   final List<Forfait> forfaits;
 
-  const ForfaitsScreen({super.key, this.forfaits = forfaitsParDefaut});
-
+  ForfaitsScreen({super.key, List<Forfait>? forfaits})
+    : forfaits = forfaits ?? forfaitsParDefaut;
   Future<void> _ouvrirWhatsApp(Forfait f) async {
     final message = Uri.encodeComponent(
       'Bonjour, je veux souscrire au forfait ${f.nom} '
