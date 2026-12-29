@@ -1,0 +1,48 @@
+name: kc_vpn
+description: KC-vpn - application VPN avec gestion de forfaits et admin
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.6
+  provider: ^6.1.2
+
+  # Graphiques temps réel (courbes download/upload)
+  fl_chart: ^0.68.0
+
+  # Tunnel WireGuard natif (Android)
+  # Génère/active une connexion à partir d'une config .conf standard WireGuard
+  wireguard_flutter: ^0.1.6
+
+  # Stockage local (token, forfait actif, préférences, thème, langue)
+  shared_preferences: ^2.2.3
+  flutter_secure_storage: ^9.2.2
+
+  # Appels API vers le backend (admin / wg-easy / gestion tokens)
+  http: ^1.2.1
+
+  # Notifications locales (70% / 90% / 100%)
+  flutter_local_notifications: ^17.2.2
+
+  # Internationalisation FR/EN
+  flutter_localizations:
+    sdk: flutter
+  intl: ^0.19.0
+
+  # Ouvrir WhatsApp vers le numéro admin
+  url_launcher: ^6.3.0
+
+  # Copier le token / proxy dans le presse-papier (inclus dans Flutter via services.dart)
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
