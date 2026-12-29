@@ -27,23 +27,15 @@ jobs:
           cp /tmp/main.dart.bak lib/main.dart
           cp /tmp/pubspec.yaml.bak pubspec.yaml
       - name: Enable desugaring
-        run: |
+       run: |
           sed -i 's/targetCompatibility = JavaVersion.VERSION_17/targetCompatibility = JavaVersion.VERSION_17\n        isCoreLibraryDesugaringEnabled = true/' android/app/build.gradle.kts
-          cat > /tmp/fix.py << 'PYEOF'
-          import pathlib
-          p = pathlib.Path('android/app/build.gradle.kts')
-          lines = p.read_text().splitlines()
-          out = []
-          done = False
-          for line in lines:
-              out.append(line)
-              if not done and line.strip().startswith('dependencies'):
-                  out.append('    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")')
-                  done = True
-          p.write_text('\n'.join(out) + '\n')
-          print(p.read_text())
-          PYEOF
-          python3 /tmp/fix.py
+          cat >> android/app/build.gradle.kts << 'EOF'
+
+          dependencies {
+              coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
+          }
+          EOF
+          cat android/app/build.gradle.kts
       - name: Build APK
         run: flutter build apk --release
       - name: Upload APK
