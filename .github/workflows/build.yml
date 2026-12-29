@@ -26,6 +26,23 @@ jobs:
           flutter create . --project-name kc_vpn --platforms android --org com.kcvpn.app --overwrite
           cp /tmp/main.dart.bak lib/main.dart
           cp /tmp/pubspec.yaml.bak pubspec.yaml
+      - name: Enable desugaring
+        run: |
+          cat android/app/build.gradle.kts
+          python3 -c "
+          import pathlib
+          p = pathlib.Path('android/app/build.gradle.kts')
+          t = p.read_text()
+          if 'isCoreLibraryDesugaringEnabled' not in t:
+              t = t.replace('isMinifyEnabled', 'isCoreLibraryDesugaringEnabled = true\n        isMinifyEnabled')
+              # si pas de isMinifyEnabled, on le met dans compileOptions
+              if 'isCoreLibraryDesugaringEnabled' not in t:
+                  t = t.replace('targetCompatibility = JavaVersion.VERSION_11', 'targetCompatibility = JavaVersion.VERSION_11\n        isCoreLibraryDesugaringEnabled = true')
+          if 'desugar_jdk_libs' not in t:
+              t = t.replace('dependencies {', 'dependencies {\n    coreLibraryDesugaring(\"com.android.tools:desugar_jdk_libs:2.1.5\")')
+          p.write_text(t)
+          print(t)
+          "
       - name: Build APK
         run: flutter build apk --release
       - name: Upload APK
