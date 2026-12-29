@@ -26,17 +26,6 @@ jobs:
           flutter create . --project-name kc_vpn --platforms android --org com.kcvpn.app --overwrite
           cp /tmp/main.dart.bak lib/main.dart
           cp /tmp/pubspec.yaml.bak pubspec.yaml
-      - name: Fix Gradle and Kotlin versions
-        run: |
-          sed -i 's/gradle-7.6.3-all.zip/gradle-8.5-all.zip/' android/gradle/wrapper/gradle-wrapper.properties || true
-          python3 -c "
-          import pathlib, re
-          p = pathlib.Path('android/settings.gradle')
-          t = p.read_text()
-          t = re.sub(r'(org\.jetbrains\.kotlin\.android[\"\x27]?\s+version\s+[\"\x27])[^\x27\"]+([\"\x27])', r'\g<1>1.9.24\g<2>', t)
-          p.write_text(t)
-          print(t)
-          "
       - name: Build APK
         run: flutter build apk --release
       - name: Upload APK
