@@ -26,6 +26,10 @@ jobs:
           flutter create . --project-name kc_vpn --platforms android --org com.kcvpn.app --overwrite
           cp /tmp/main.dart.bak lib/main.dart
           cp /tmp/pubspec.yaml.bak pubspec.yaml
+      - name: Patch wireguard compileSdk
+        run: |
+          find ~/.pub-cache -path "*wireguard_flutter_plus*/android/build.gradle*" -print -exec sed -i 's/compileSdk 31/compileSdk 35/g; s/compileSdkVersion 31/compileSdkVersion 35/g; s/compileSdk = 31/compileSdk = 35/g' {} \;
+          find ~/.pub-cache -path "*wireguard_flutter_plus*/android/build.gradle*" -exec cat {} \;
       - name: Enable desugaring
         run: |
           sed -i 's/targetCompatibility = JavaVersion.VERSION_17/targetCompatibility = JavaVersion.VERSION_17\n        isCoreLibraryDesugaringEnabled = true/' android/app/build.gradle.kts
