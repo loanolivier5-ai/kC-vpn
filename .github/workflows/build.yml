@@ -26,7 +26,7 @@ jobs:
           flutter create . --project-name kc_vpn --platforms android --org com.kcvpn.app --overwrite
           cp /tmp/main.dart.bak lib/main.dart
           cp /tmp/pubspec.yaml.bak pubspec.yaml
-       - name: Enable desugaring
+      - name: Enable desugaring
         run: |
           sed -i 's/targetCompatibility = JavaVersion.VERSION_17/targetCompatibility = JavaVersion.VERSION_17\n        isCoreLibraryDesugaringEnabled = true/' android/app/build.gradle.kts
           cat > /tmp/fix.py << 'PYEOF'
