@@ -53,7 +53,7 @@ class _KCVpnAppState extends State<KCVpnApp> {
               goRestants: 18.4,
               joursRestants: 12,
             ),
-            const ForfaitsScreen(),
+            ForfaitsScreen(),
             ParametresScreen(
               token: 'KC-4F2A-9B01-7C3D',
               nombreParrains: 2,
