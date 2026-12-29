@@ -29,11 +29,15 @@ jobs:
           cp /tmp/pubspec.yaml.bak pubspec.yaml
       - name: Fix Gradle and Kotlin versions
         run: |
-          cat android/settings.gradle
           sed -i 's/gradle-7.6.3-all.zip/gradle-8.5-all.zip/' android/gradle/wrapper/gradle-wrapper.properties || true
-          sed -i 's/1.7.1/1.9.24/g' android/settings.gradle android/build.gradle || true
-          sed -i 's/1.9.0/1.9.24/g' android/settings.gradle android/build.gradle || true
-          cat android/settings.gradle
+          python3 -c "
+          import pathlib, re
+          p = pathlib.Path('android/settings.gradle')
+          t = p.read_text()
+          t = re.sub(r'(org\.jetbrains\.kotlin\.android[\"\x27]?\s+version\s+[\"\x27])[^\x27\"]+([\"\x27])', r'\g<1>1.9.24\g<2>', t)
+          p.write_text(t)
+          print(t)
+          "
       - name: Build APK
         run: flutter build apk --release
       - name: Upload APK
