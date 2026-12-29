@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
-import 'package:wireguard_flutter/wireguard_flutter.dart';
+import 'package:wireguard_flutter_plus/wireguard_flutter_plus.dart';
 import 'config_service.dart';
 
 enum KCVpnStatus { deconnecte, connexionEnCours, connecte, erreur }
@@ -16,9 +16,14 @@ class PointVitesse {
 /// Gère le tunnel WireGuard et expose, en temps réel, les vitesses
 /// instantanées + le cumul du jour pour l'écran Accueil.
 ///
+/// Utilise wireguard_flutter_plus, qui expose deux flux :
+/// - vpnStageSnapshot : l'état de la connexion (connecting/connected/...)
+/// - trafficSnapshot  : un Map avec downloadSpeed / uploadSpeed /
+///   totalDownload / totalUpload, mis à jour en direct par le plugin.
+///
 /// La config WireGuard (clé privée du peer, IP interne, clé publique du
 /// serveur) est générée côté backend (ex: wg-easy) au moment où un token
-/// est créé pour l'utilisateur, puis transmise ici via [chargerConfigPeer].
+/// est créé pour l'utilisateur, puis transmise ici via [connecter].
 class VpnService extends ChangeNotifier {
   static const _interfaceName = 'kc_vpn';
   final WireGuardFlutter _wireguard = WireGuardFlutter.instance;
@@ -27,8 +32,12 @@ class VpnService extends ChangeNotifier {
   KCVpnStatus status = KCVpnStatus.deconnecte;
 
   // Compteurs cumulés depuis le début de la journée (remis à zéro à minuit).
+  // Basés sur le "totalDownload/totalUpload" du plugin, qui repart de zéro
+  // à chaque nouvelle connexion : on les additionne à une base journalière.
   int octetsDownAujourdhui = 0;
   int octetsUpAujourdhui = 0;
+  int _baseDownSession = 0;
+  int _baseUpSession = 0;
 
   // Vitesse instantanée et max de la session en cours.
   double vitesseDownKoS = 0;
@@ -38,9 +47,8 @@ class VpnService extends ChangeNotifier {
 
   final List<PointVitesse> historiqueSession = [];
 
-  Timer? _timerMesure;
-  int _dernierTotalDown = 0;
-  int _dernierTotalUp = 0;
+  StreamSubscription? _abonnementTrafic;
+  StreamSubscription? _abonnementStage;
   DateTime _jourCourant = DateTime.now();
 
   /// Construit la config WireGuard (.conf) à partir des clés fournies par
@@ -74,22 +82,90 @@ PersistentKeepalive = 25
     status = KCVpnStatus.connexionEnCours;
     notifyListeners();
     try {
+      final host = await _configService.getHost();
+      final port = await _configService.getPortWireguard();
       final conf = await _construireConfigWg(
         clePriveePeer: clePriveePeer,
         ipPeer: ipPeer,
         clePubliqueServeur: clePubliqueServeur,
       );
-      await _wireguard.initialize(interfaceName: _interfaceName);
+
+      await _wireguard.initialize(
+        interfaceName: _interfaceName,
+        vpnName: 'KC-vpn',
+      );
+
+      _ecouterStageEtTrafic();
+
       await _wireguard.startVpn(
-        serverAddress: '', // dérivé de la config ci-dessous
+        serverAddress: '$host:$port',
         wgQuickConfig: conf,
         providerBundleIdentifier: 'com.kc.vpn',
       );
-      status = KCVpnStatus.connecte;
-      _demarrerMesurePeriodique();
     } catch (e) {
       status = KCVpnStatus.erreur;
+      notifyListeners();
     }
+  }
+
+  void _ecouterStageEtTrafic() {
+    _abonnementStage?.cancel();
+    _abonnementStage = _wireguard.vpnStageSnapshot.listen((stage) {
+      final stageTexte = stage.toString().toLowerCase();
+      if (stageTexte.contains('connected') && !stageTexte.contains('dis')) {
+        status = KCVpnStatus.connecte;
+        _baseDownSession = octetsDownAujourdhui;
+        _baseUpSession = octetsUpAujourdhui;
+      } else if (stageTexte.contains('denied') || stageTexte.contains('failed')) {
+        status = KCVpnStatus.erreur;
+      } else if (stageTexte.contains('disconnect')) {
+        status = KCVpnStatus.deconnecte;
+        vitesseDownKoS = 0;
+        vitesseUpKoS = 0;
+      } else {
+        status = KCVpnStatus.connexionEnCours;
+      }
+      notifyListeners();
+    });
+
+    _abonnementTrafic?.cancel();
+    _abonnementTrafic = _wireguard.trafficSnapshot.listen((data) {
+      _traiterTrafic(data);
+    });
+  }
+
+  /// [data] vient du plugin : downloadSpeed / uploadSpeed (octets/s),
+  /// totalDownload / totalUpload (octets cumulés depuis le startVpn).
+  void _traiterTrafic(Map<String, dynamic> data) {
+    if (status != KCVpnStatus.connecte) return;
+
+    final maintenant = DateTime.now();
+    if (maintenant.day != _jourCourant.day) {
+      octetsDownAujourdhui = 0;
+      octetsUpAujourdhui = 0;
+      _baseDownSession = 0;
+      _baseUpSession = 0;
+      _jourCourant = maintenant;
+    }
+
+    final downSpeed = (data['downloadSpeed'] as num?)?.toDouble() ?? 0;
+    final upSpeed = (data['uploadSpeed'] as num?)?.toDouble() ?? 0;
+    final totalDown = (data['totalDownload'] as num?)?.toInt() ?? 0;
+    final totalUp = (data['totalUpload'] as num?)?.toInt() ?? 0;
+
+    vitesseDownKoS = downSpeed / 1024;
+    vitesseUpKoS = upSpeed / 1024;
+    maxDownKoS = vitesseDownKoS > maxDownKoS ? vitesseDownKoS : maxDownKoS;
+    maxUpKoS = vitesseUpKoS > maxUpKoS ? vitesseUpKoS : maxUpKoS;
+
+    octetsDownAujourdhui = _baseDownSession + totalDown;
+    octetsUpAujourdhui = _baseUpSession + totalUp;
+
+    historiqueSession.add(PointVitesse(maintenant, vitesseDownKoS, vitesseUpKoS));
+    if (historiqueSession.length > 120) {
+      historiqueSession.removeAt(0); // garde les 2 dernières minutes
+    }
+
     notifyListeners();
   }
 
@@ -98,52 +174,8 @@ PersistentKeepalive = 25
     status = KCVpnStatus.deconnecte;
     vitesseDownKoS = 0;
     vitesseUpKoS = 0;
-    _timerMesure?.cancel();
-    notifyListeners();
-  }
-
-  void _demarrerMesurePeriodique() {
-    _timerMesure?.cancel();
-    _timerMesure = Timer.periodic(const Duration(seconds: 1), (_) async {
-      await _mettreAJourMesures();
-    });
-  }
-
-  /// Lit les octets transférés depuis l'interface WireGuard et calcule
-  /// la vitesse instantanée (Ko/s), en gérant le changement de jour.
-  Future<void> _mettreAJourMesures() async {
-    if (status != KCVpnStatus.connecte) return;
-
-    final maintenant = DateTime.now();
-    if (maintenant.day != _jourCourant.day) {
-      octetsDownAujourdhui = 0;
-      octetsUpAujourdhui = 0;
-      _jourCourant = maintenant;
-    }
-
-    final stats = await _wireguard.getStats();
-    final totalDown = stats?.rxBytes ?? _dernierTotalDown;
-    final totalUp = stats?.txBytes ?? _dernierTotalUp;
-
-    final deltaDown = (totalDown - _dernierTotalDown).clamp(0, 1 << 32);
-    final deltaUp = (totalUp - _dernierTotalUp).clamp(0, 1 << 32);
-
-    vitesseDownKoS = deltaDown / 1024;
-    vitesseUpKoS = deltaUp / 1024;
-    maxDownKoS = vitesseDownKoS > maxDownKoS ? vitesseDownKoS : maxDownKoS;
-    maxUpKoS = vitesseUpKoS > maxUpKoS ? vitesseUpKoS : maxUpKoS;
-
-    octetsDownAujourdhui += deltaDown;
-    octetsUpAujourdhui += deltaUp;
-
-    _dernierTotalDown = totalDown;
-    _dernierTotalUp = totalUp;
-
-    historiqueSession.add(PointVitesse(maintenant, vitesseDownKoS, vitesseUpKoS));
-    if (historiqueSession.length > 120) {
-      historiqueSession.removeAt(0); // garde les 2 dernières minutes
-    }
-
+    await _abonnementTrafic?.cancel();
+    await _abonnementStage?.cancel();
     notifyListeners();
   }
 
@@ -155,7 +187,8 @@ PersistentKeepalive = 25
 
   @override
   void dispose() {
-    _timerMesure?.cancel();
+    _abonnementTrafic?.cancel();
+    _abonnementStage?.cancel();
     super.dispose();
   }
 }
