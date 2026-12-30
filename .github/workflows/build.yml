@@ -1,10 +1,8 @@
 name: Build KC-VPN APK
-
 on:
   push:
     branches: [ssh-shahan]
   workflow_dispatch:
-
 jobs:
   build:
     runs-on: ubuntu-latest
