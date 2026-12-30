@@ -10,10 +10,10 @@ class ParametresScreen extends StatelessWidget {
   final int nombreParrains;
   final KCThemeMode modeTheme;
   final ValueChanged<KCThemeMode> onChangerTheme;
-  final String langue; // 'fr' ou 'en'
+  final String langue;
   final ValueChanged<String> onChangerLangue;
   final bool estVersionAdmin;
-  final VoidCallback onOuvrirAdmin;
+  final VoidCallback? onOuvrirAdmin;
 
   const ParametresScreen({
     super.key,
@@ -24,7 +24,7 @@ class ParametresScreen extends StatelessWidget {
     required this.langue,
     required this.onChangerLangue,
     this.estVersionAdmin = false,
-    required this.onOuvrirAdmin,
+    this.onOuvrirAdmin,
   });
 
   @override
@@ -57,18 +57,20 @@ class ParametresScreen extends StatelessWidget {
       );
 
   Widget _carteCompte(BuildContext context) {
+    final atteint = nombreParrains >= 5;
     return Card(
       child: Column(
         children: [
           ListTile(
-            title: const Text('Mon Token'),
-            subtitle: Text(token),
+            title: const Text('Mon Code d\'activation'),
+            subtitle: Text(token.isEmpty ? 'Aucun code - Commandez sur WhatsApp' : token),
             trailing: IconButton(
               icon: const Icon(Icons.copy),
               onPressed: () {
+                if (token.isEmpty) return;
                 Clipboard.setData(ClipboardData(text: token));
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Token copié')),
+                  const SnackBar(content: Text('Code copié')),
                 );
               },
             ),
@@ -78,15 +80,17 @@ class ParametresScreen extends StatelessWidget {
             title: const Text('Historique des recharges'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () {
-              // À brancher sur l'historique réel côté backend.
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Historique disponible via WhatsApp : +237 679682272')),
+              );
             },
           ),
           const Divider(height: 1),
           ListTile(
             title: const Text('Parrainer un ami'),
-            subtitle: const Text('Parraine 5 amis = 1 Go gratuit'),
+            subtitle: Text(atteint ? 'Objectif atteint ! +1 Go à réclamer' : 'Parraine 5 amis = 1 Go gratuit'),
             trailing: Text('$nombreParrains/5',
-                style: const TextStyle(fontWeight: FontWeight.bold, color: KCColors.green)),
+                style: TextStyle(fontWeight: FontWeight.bold, color: atteint ? KCColors.green : Colors.grey)),
           ),
         ],
       ),
@@ -177,12 +181,21 @@ class ParametresScreen extends StatelessWidget {
             ),
           ),
           const Divider(height: 1),
-          const ListTile(title: Text('À propos KC-vpn')),
+          ListTile(
+            title: const Text('À propos KC-vpn'),
+            onTap: () => _ouvrirTexteLegal(context, 'À propos KC-vpn', 'KC-VPN est un service de connexion sécurisée par tunnel SSH, exploité au Cameroun. Commande via WhatsApp : +237 679682272.'),
+          ),
           const Divider(height: 1),
-          const ListTile(title: Text("Conditions d'utilisation")),
+          ListTile(
+            title: const Text("Conditions d'utilisation"),
+            onTap: () => _ouvrirTexteLegal(context, "Conditions d'utilisation", "En utilisant KC-VPN, vous acceptez les présentes conditions.\n\n1. Le code d'activation KC-XXXXXX est personnel et ne doit pas être partagé.\n2. Le forfait est valable 30 jours à partir de l'activation.\n3. Toute tentative de fraude, de contournement, de revente ou de modification du système entraîne la suspension immédiate du compte.\n\nEn cas de problème, suspension, révocation, ou interruption, aucun remboursement n'est effectué. Le paiement vaut acceptation."),
+          ),
           const Divider(height: 1),
-          const ListTile(title: Text('Politique de confidentialité')),
-          if (estVersionAdmin) ...[
+          ListTile(
+            title: const Text('Politique de confidentialité'),
+            onTap: () => _ouvrirTexteLegal(context, 'Politique de confidentialité', _texteConfidentialite),
+          ),
+          if (estVersionAdmin && onOuvrirAdmin != null) ...[
             const Divider(height: 1),
             ListTile(
               leading: const Icon(Icons.lock_outline),
@@ -195,4 +208,52 @@ class ParametresScreen extends StatelessWidget {
       ),
     );
   }
+
+  void _ouvrirTexteLegal(BuildContext context, String titre, String texte) {
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: Text(titre),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: SingleChildScrollView(
+            child: Text(texte),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Fermer')),
+        ],
+      ),
+    );
+  }
+
+  static const String _texteConfidentialite = '''POLITIQUE DE CONFIDENTIALITÉ - KC-VPN
+
+Conforme à la loi camerounaise n°2010/012 du 21 décembre 2010 relative à la cybersécurité et à la cybercriminalité, et à la loi n°2010/013 du 21 décembre 2010 régissant les communications électroniques au Cameroun.
+
+1. DONNÉES COLLECTÉES
+Nous collectons uniquement :
+- L'identifiant de votre compte (code d'activation KC-XXXXXX)
+- Le volume de données consommé (pour gérer votre quota)
+Aucune autre donnée personnelle n'est collectée.
+
+2. UTILISATION
+Ces données servent uniquement à :
+- Activer et gérer votre forfait
+- Mesurer votre consommation restante
+- Prévenir la fraude (1 bonus par appareil)
+
+3. NON-REVENTE
+Vos données ne sont jamais vendues, louées ou transmises à des tiers à des fins commerciales.
+
+4. CONSERVATION
+Les données sont conservées tant que votre compte est actif, puis supprimées.
+
+5. VOS DROITS
+Vous pouvez demander la suppression de votre compte via WhatsApp : +237 679682272.
+
+6. CLAUSE DE NON-REMBOURSEMENT
+En cas de problème, suspension, révocation, ou interruption, aucun remboursement n'est effectué. Le paiement vaut acceptation.
+
+Contact : WhatsApp +237 679682272''';
 }

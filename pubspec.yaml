@@ -11,38 +11,31 @@ dependencies:
     sdk: flutter
   cupertino_icons: ^1.0.6
   provider: ^6.1.2
-
-  # Graphiques temps réel (courbes download/upload)
   fl_chart: ^0.68.0
-
-  # Client SSH pur Dart : authentification + proxy SOCKS5 local via le
-  # tunnel SSH (ssh -D). Panel ShaHaN = comptes SSH Linux, pas WireGuard.
   dartssh2: ^2.22.0
-
-  # Stockage local (token, forfait actif, préférences, thème, langue)
   shared_preferences: ^2.2.3
   flutter_secure_storage: ^9.2.2
-
-  # Appels API vers le backend (admin / wg-easy / gestion tokens)
   http: ^1.2.1
-
-  # Notifications locales (70% / 90% / 100%)
   flutter_local_notifications: ^17.2.2
-
-  # Internationalisation FR/EN
   flutter_localizations:
     sdk: flutter
   intl: ^0.20.3
-
-  # Ouvrir WhatsApp vers le numéro admin
   url_launcher: ^6.3.0
-
-  # Copier le token / proxy dans le presse-papier (inclus dans Flutter via services.dart)
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^4.0.0
+  flutter_launcher_icons: ^0.14.1
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/logo/app_icon.png"
+  adaptive_icon_background: "#000000"
+  adaptive_icon_foreground: "assets/logo/app_icon.png"
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/logo/

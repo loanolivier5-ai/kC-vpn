@@ -1,8 +1,9 @@
 import 'dart:convert';
+import 'dart:math';
 import 'package:http/http.dart' as http;
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'config_service.dart';
 
-/// Résultat du login sur l'API client ShaHaN.
 class CompteSsh {
   final String username;
   final double trafficGo;
@@ -36,29 +37,38 @@ class CompteSsh {
   }
 }
 
-/// Erreur renvoyée par l'API (ex: compte révoqué, identifiants invalides).
 class ErreurClientApi implements Exception {
-  final String code; // ex: 'revoked', 'invalid'
+  final String code;
   final String message;
   ErreurClientApi(this.code, this.message);
 }
 
-/// Appelle l'API client ShaHaN (/p/client-api/index.php) — distincte de
-/// l'API Admin, elle n'expose jamais les identifiants admin, uniquement
-/// le compte SSH de l'utilisateur connecté.
 class ClientApiService {
   final ConfigService _configService = ConfigService();
+  static const _storage = FlutterSecureStorage();
+  static const _cleJwt = 'kc_jwt';
 
-  Future<CompteSsh> login({
-    required String username,
-    required String password,
-  }) async {
+  String _genererNonce() {
+    final rnd = Random.secure();
+    final bytes = List.generate(16, (_) => rnd.nextInt(256));
+    return base64Url.encode(bytes);
+  }
+
+  // V2 : connexion par code KC-XXXXXX, sans mot de passe.
+  // Anti-replay : nonce + timestamp envoyés, JWT stocké, jamais le code renvoyé.
+  Future<CompteSsh> loginParCode({required String code}) async {
     final base = await _configService.getApiClientUrl();
-    final uri = Uri.parse('$base?act=login');
+    final uri = Uri.parse('$base?act=login_code');
+    final nonce = _genererNonce();
+    final timestamp = DateTime.now().millisecondsSinceEpoch ~/ 1000;
 
     final reponse = await http.post(
       uri,
-      body: {'username': username, 'password': password},
+      body: {
+        'code': code.trim().toUpperCase(),
+        'nonce': nonce,
+        'timestamp': timestamp.toString(),
+      },
     ).timeout(const Duration(seconds: 15));
 
     final data = jsonDecode(reponse.body) as Map<String, dynamic>;
@@ -66,11 +76,48 @@ class ClientApiService {
     if (data['ok'] != true) {
       final err = data['err'] as String? ?? 'inconnue';
       if (err == 'revoked') {
-        throw ErreurClientApi('revoked', 'Compte révoqué, contacte l\'admin');
+        throw ErreurClientApi('revoked', 'Compte révoqué, contacte l\'admin sur WhatsApp');
+      }
+      if (err == 'invalid_code') {
+        throw ErreurClientApi(err, 'Code invalide, vérifie ton code KC-XXXXXX');
+      }
+      if (err == 'expired') {
+        throw ErreurClientApi(err, 'Forfait expiré, renouvelle sur WhatsApp');
+      }
+      if (err == 'rate_limited') {
+        throw ErreurClientApi(err, 'Trop d\'essais, attends quelques minutes');
       }
       throw ErreurClientApi(err, 'Connexion refusée ($err)');
     }
 
+    // JWT renvoyé par le serveur : on le garde pour les prochains appels, on ne renvoie plus le code.
+    final jwt = data['jwt'] as String?;
+    if (jwt != null && jwt.isNotEmpty) {
+      await _storage.write(key: _cleJwt, value: jwt);
+    }
+
+    return CompteSsh.fromJson(data);
+  }
+
+  Future<String?> getJwt() => _storage.read(key: _cleJwt);
+  Future<void> effacerJwt() => _storage.delete(key: _cleJwt);
+
+  // Ancien login gardé pour compatibilité Admin / tests, ne pas utiliser côté User.
+  Future<CompteSsh> login({required String username, required String password}) async {
+    final base = await _configService.getApiClientUrl();
+    final uri = Uri.parse('$base?act=login');
+    final reponse = await http.post(
+      uri,
+      body: {'username': username, 'password': password},
+    ).timeout(const Duration(seconds: 15));
+    final data = jsonDecode(reponse.body) as Map<String, dynamic>;
+    if (data['ok'] != true) {
+      final err = data['err'] as String? ?? 'inconnue';
+      if (err == 'revoked') {
+        throw ErreurClientApi('revoked', 'Compte révoqué, contacte l\'admin');
+      }
+      throw ErreurClientApi(err, 'Connexion refusée ($err)');
+    }
     return CompteSsh.fromJson(data);
   }
 }

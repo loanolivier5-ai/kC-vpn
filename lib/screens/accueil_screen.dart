@@ -8,62 +8,47 @@ import '../services/client_api_service.dart';
 
 class AccueilScreen extends StatefulWidget {
   const AccueilScreen({super.key});
-
   @override
   State<AccueilScreen> createState() => _AccueilScreenState();
 }
 
 class _AccueilScreenState extends State<AccueilScreen> {
   static const _storage = FlutterSecureStorage();
-  static const _cleUsername = 'kc_ssh_username';
-  static const _clePassword = 'kc_ssh_password';
+  static const _cleCode = 'kc_code_activation';
 
   final _clientApi = ClientApiService();
-  final _usernameCtrl = TextEditingController();
-  final _passwordCtrl = TextEditingController();
+  final _codeCtrl = TextEditingController();
 
-  bool _identifiantsConnus = false;
+  bool _codeConnu = false;
   bool _chargementLogin = false;
   String? _erreur;
-
-  CompteSsh? _compte; // nomForfaitActif / goRestants / joursRestants viennent d'ici
+  CompteSsh? _compte;
 
   @override
   void initState() {
     super.initState();
-    _chargerIdentifiantsEnregistres();
+    _chargerCodeEnregistre();
   }
 
-  Future<void> _chargerIdentifiantsEnregistres() async {
-    final u = await _storage.read(key: _cleUsername);
-    final p = await _storage.read(key: _clePassword);
-    if (u != null && p != null) {
-      _usernameCtrl.text = u;
-      _passwordCtrl.text = p;
-      setState(() => _identifiantsConnus = true);
+  Future<void> _chargerCodeEnregistre() async {
+    final c = await _storage.read(key: _cleCode);
+    if (c != null && c.isNotEmpty) {
+      _codeCtrl.text = c;
+      setState(() => _codeConnu = true);
     }
   }
 
   Future<void> _connecterVpn(VpnService vpn) async {
-    setState(() {
-      _chargementLogin = true;
-      _erreur = null;
-    });
-
+    final code = _codeCtrl.text.trim().toUpperCase();
+    if (code.isEmpty) {
+      setState(() => _erreur = 'Entre ton code KC-XXXXXX reçu sur WhatsApp');
+      return;
+    }
+    setState(() { _chargementLogin = true; _erreur = null; });
     try {
-      final compte = await _clientApi.login(
-        username: _usernameCtrl.text.trim(),
-        password: _passwordCtrl.text,
-      );
-
-      await _storage.write(key: _cleUsername, value: _usernameCtrl.text.trim());
-      await _storage.write(key: _clePassword, value: _passwordCtrl.text);
-
-      setState(() {
-        _compte = compte;
-        _identifiantsConnus = true;
-      });
-
+      final compte = await _clientApi.loginParCode(code: code);
+      await _storage.write(key: _cleCode, value: code);
+      setState(() { _compte = compte; _codeConnu = true; });
       await vpn.connecter(IdentifiantsSsh(
         host: compte.sshHost,
         port: compte.sshPort,
@@ -82,15 +67,14 @@ class _AccueilScreenState extends State<AccueilScreen> {
   @override
   Widget build(BuildContext context) {
     final vpn = context.watch<VpnService>();
-
     return Scaffold(
       appBar: AppBar(title: const Text('KC-vpn')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            if (!_identifiantsConnus) _carteLogin(context),
-            if (_identifiantsConnus) ...[
+            if (!_codeConnu) _carteCode(context),
+            if (_codeConnu) ...[
               _carteStatutEtBouton(context, vpn),
               const SizedBox(height: 16),
               _carteForfaitActif(context),
@@ -105,25 +89,21 @@ class _AccueilScreenState extends State<AccueilScreen> {
     );
   }
 
-  Widget _carteLogin(BuildContext context) {
+  Widget _carteCode(BuildContext context) {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Connexion à ton compte KC-vpn',
-                style: Theme.of(context).textTheme.titleLarge),
+            Text('Entre ton code d\'activation', style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 8),
+            const Text('Reçu sur WhatsApp après ton paiement. Pas de mot de passe.'),
             const SizedBox(height: 12),
             TextField(
-              controller: _usernameCtrl,
-              decoration: const InputDecoration(labelText: 'Identifiant'),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _passwordCtrl,
-              obscureText: true,
-              decoration: const InputDecoration(labelText: 'Mot de passe'),
+              controller: _codeCtrl,
+              textCapitalization: TextCapitalization.characters,
+              decoration: const InputDecoration(labelText: 'Code KC-XXXXXX', hintText: 'KC-XXXXXX'),
             ),
             const SizedBox(height: 16),
             if (_erreur != null) ...[
@@ -131,16 +111,15 @@ class _AccueilScreenState extends State<AccueilScreen> {
               const SizedBox(height: 8),
             ],
             ElevatedButton(
-              onPressed: _chargementLogin
-                  ? null
-                  : () => _connecterVpn(context.read<VpnService>()),
+              onPressed: _chargementLogin ? null : () => _connecterVpn(context.read<VpnService>()),
               child: _chargementLogin
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                    )
-                  : const Text('Se connecter'),
+                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : const Text('Activer et se connecter'),
+            ),
+            const SizedBox(height: 8),
+            TextButton(
+              onPressed: () {},
+              child: const Text('Commander un code sur WhatsApp +237 679682272'),
             ),
           ],
         ),
@@ -151,56 +130,31 @@ class _AccueilScreenState extends State<AccueilScreen> {
   Widget _carteStatutEtBouton(BuildContext context, VpnService vpn) {
     final connecte = vpn.status == KCVpnStatus.connecte;
     final enCours = vpn.status == KCVpnStatus.connexionEnCours || _chargementLogin;
-
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
           children: [
-            Text(
-              connecte ? 'Connecté' : (enCours ? 'Connexion...' : 'Déconnecté'),
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
+            Text(connecte ? 'Connecté' : (enCours ? 'Connexion...' : 'Déconnecté'), style: Theme.of(context).textTheme.headlineMedium),
             if (vpn.status == KCVpnStatus.erreur && vpn.dernierMessageErreur != null) ...[
               const SizedBox(height: 8),
-              Text(vpn.dernierMessageErreur!,
-                  style: const TextStyle(color: KCColors.danger),
-                  textAlign: TextAlign.center),
+              Text(vpn.dernierMessageErreur!, style: const TextStyle(color: KCColors.danger), textAlign: TextAlign.center),
             ],
             if (_erreur != null) ...[
               const SizedBox(height: 8),
-              Text(_erreur!,
-                  style: const TextStyle(color: KCColors.danger),
-                  textAlign: TextAlign.center),
+              Text(_erreur!, style: const TextStyle(color: KCColors.danger), textAlign: TextAlign.center),
             ],
             const SizedBox(height: 20),
             GestureDetector(
-              onTap: enCours
-                  ? null
-                  : () {
-                      if (connecte) {
-                        vpn.deconnecter();
-                      } else {
-                        _connecterVpn(vpn);
-                      }
-                    },
+              onTap: enCours ? null : () { if (connecte) { vpn.deconnecter(); } else { _connecterVpn(vpn); } },
               child: Container(
-                width: 120,
-                height: 120,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: connecte ? KCColors.green : Colors.grey.shade300,
-                ),
-                child: Icon(
-                  connecte ? Icons.power_settings_new : Icons.power_off,
-                  color: connecte ? Colors.white : Colors.grey.shade600,
-                  size: 48,
-                ),
+                width: 120, height: 120,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: connecte ? KCColors.green : Colors.grey.shade300),
+                child: Icon(connecte ? Icons.power_settings_new : Icons.power_off, color: connecte ? Colors.white : Colors.grey.shade600, size: 48),
               ),
             ),
             const SizedBox(height: 12),
-            Text(connecte ? 'DISCONNECT' : 'CONNECT',
-                style: const TextStyle(fontWeight: FontWeight.bold)),
+            Text(connecte ? 'DISCONNECT' : 'CONNECT', style: const TextStyle(fontWeight: FontWeight.bold)),
           ],
         ),
       ),
@@ -233,14 +187,12 @@ class _AccueilScreenState extends State<AccueilScreen> {
   Widget _carteCourbes(BuildContext context, VpnService vpn) {
     final connecte = vpn.status == KCVpnStatus.connecte;
     final historique = vpn.historiqueSession;
-
     final pointsDown = <FlSpot>[];
     final pointsUp = <FlSpot>[];
     for (var i = 0; i < historique.length; i++) {
       pointsDown.add(FlSpot(i.toDouble(), historique[i].koParSecondeDown));
       pointsUp.add(FlSpot(i.toDouble(), historique[i].koParSecondeUp));
     }
-
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -250,12 +202,8 @@ class _AccueilScreenState extends State<AccueilScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('↓ ${connecte ? vpn.vitesseDownKoS.toStringAsFixed(0) : 0} Ko/s',
-                    style: const TextStyle(
-                        color: KCColors.cyanDownload, fontWeight: FontWeight.bold)),
-                Text('↑ ${connecte ? vpn.vitesseUpKoS.toStringAsFixed(0) : 0} Ko/s',
-                    style: const TextStyle(
-                        color: KCColors.orangeUpload, fontWeight: FontWeight.bold)),
+                Text('↓ ${connecte ? vpn.debitDownReel.toStringAsFixed(0) : 0} Ko/s', style: const TextStyle(color: KCColors.cyanDownload, fontWeight: FontWeight.bold)),
+                Text('↑ ${connecte ? vpn.debitUpReel.toStringAsFixed(0) : 0} Ko/s', style: const TextStyle(color: KCColors.orangeUpload, fontWeight: FontWeight.bold)),
               ],
             ),
             const SizedBox(height: 12),
@@ -267,34 +215,14 @@ class _AccueilScreenState extends State<AccueilScreen> {
                   titlesData: const FlTitlesData(show: false),
                   borderData: FlBorderData(show: false),
                   lineBarsData: [
-                    LineChartBarData(
-                      spots: connecte && pointsDown.isNotEmpty
-                          ? pointsDown
-                          : [const FlSpot(0, 0), const FlSpot(1, 0)],
-                      isCurved: true,
-                      color: KCColors.cyanDownload,
-                      barWidth: 2,
-                      dotData: const FlDotData(show: false),
-                    ),
-                    LineChartBarData(
-                      spots: connecte && pointsUp.isNotEmpty
-                          ? pointsUp
-                          : [const FlSpot(0, 0), const FlSpot(1, 0)],
-                      isCurved: true,
-                      color: KCColors.orangeUpload,
-                      barWidth: 2,
-                      dotData: const FlDotData(show: false),
-                    ),
+                    LineChartBarData(spots: connecte && pointsDown.isNotEmpty ? pointsDown : [const FlSpot(0, 0), const FlSpot(1, 0)], isCurved: true, color: KCColors.cyanDownload, barWidth: 2, dotData: const FlDotData(show: false)),
+                    LineChartBarData(spots: connecte && pointsUp.isNotEmpty ? pointsUp : [const FlSpot(0, 0), const FlSpot(1, 0)], isCurved: true, color: KCColors.orangeUpload, barWidth: 2, dotData: const FlDotData(show: false)),
                   ],
                 ),
               ),
             ),
             const SizedBox(height: 8),
-            Text(
-              'Max session : ↓ ${vpn.maxDownKoS.toStringAsFixed(0)} Ko/s  '
-              '↑ ${vpn.maxUpKoS.toStringAsFixed(0)} Ko/s',
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
+            Text('Max session : ↓ ${vpn.maxDownKoS.toStringAsFixed(0)} Ko/s  ↑ ${vpn.maxUpKoS.toStringAsFixed(0)} Ko/s', style: Theme.of(context).textTheme.bodyMedium),
           ],
         ),
       ),
@@ -308,13 +236,9 @@ class _AccueilScreenState extends State<AccueilScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('AUJOURD\'HUI : ${vpn.totalGoAujourdhui.toStringAsFixed(2)} Go',
-                style: Theme.of(context).textTheme.titleLarge),
+            Text('AUJOURD\'HUI : ${vpn.totalGoAujourdhui.toStringAsFixed(2)} Go', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 6),
-            Text(
-              '↓ ${vpn.totalMoDownAujourdhui.toStringAsFixed(0)} Mo  '
-              '↑ ${vpn.totalMoUpAujourdhui.toStringAsFixed(0)} Mo',
-            ),
+            Text('↓ ${vpn.totalMoDownAujourdhui.toStringAsFixed(0)} Mo  ↑ ${vpn.totalMoUpAujourdhui.toStringAsFixed(0)} Mo'),
           ],
         ),
       ),
