@@ -1,8 +1,8 @@
-name: Build APK KC-vpn
+name: Build KC-VPN APK
 
 on:
   push:
-    branches: [ main ]
+    branches: [ssh-shahan]
   workflow_dispatch:
 
 jobs:
@@ -10,40 +10,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
-          java-version: '17'
+          ref: ssh-shahan
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.24.0'
           channel: 'stable'
-      - name: Get dependencies
+      - name: Get packages
         run: flutter pub get
-      - name: Generate Android folder if missing
-        run: |
-          cp lib/main.dart /tmp/main.dart.bak
-          cp pubspec.yaml /tmp/pubspec.yaml.bak
-          flutter create . --project-name kc_vpn --platforms android --org com.kcvpn.app --overwrite
-          cp /tmp/main.dart.bak lib/main.dart
-          cp /tmp/pubspec.yaml.bak pubspec.yaml
-      - name: Patch wireguard compileSdk
-        run: |
-          find ~/.pub-cache -path "*wireguard_flutter_plus*/android/build.gradle*" -print -exec sed -i 's/compileSdk 31/compileSdk 35/g; s/compileSdkVersion 31/compileSdkVersion 35/g; s/compileSdk = 31/compileSdk = 35/g' {} \;
-          find ~/.pub-cache -path "*wireguard_flutter_plus*/android/build.gradle*" -exec cat {} \;
-      - name: Enable desugaring
-        run: |
-          sed -i 's/targetCompatibility = JavaVersion.VERSION_17/targetCompatibility = JavaVersion.VERSION_17\n        isCoreLibraryDesugaringEnabled = true/' android/app/build.gradle.kts
-          cat >> android/app/build.gradle.kts << 'EOF'
-
-          dependencies {
-              coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
-          }
-          EOF
-          cat android/app/build.gradle.kts
-      - name: Build APK
-        run: flutter build apk --release
-      - name: Upload APK
+      - name: Generate icons
+        run: dart run flutter_launcher_icons || true
+      - name: Build User APK
+        run: flutter build apk --release -t lib/main_user.dart --target-platform android-arm64
+      - name: Rename User APK
+        run: cp build/app/outputs/flutter-apk/app-release.apk kcvpn_user.apk
+      - name: Build Admin APK
+        run: flutter build apk --release -t lib/main_admin.dart --target-platform android-arm64
+      - name: Rename Admin APK
+        run: cp build/app/outputs/flutter-apk/app-release.apk kcvpn_admin.apk
+      - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
-          name: kc-vpn-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: kc-vpn-apks
+          path: |
+            kcvpn_user.apk
+            kcvpn_admin.apk
