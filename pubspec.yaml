@@ -15,10 +15,9 @@ dependencies:
   # Graphiques temps réel (courbes download/upload)
   fl_chart: ^0.68.0
 
-  # Tunnel WireGuard natif (Android)
-  # Génère/active une connexion à partir d'une config .conf standard WireGuard
-  # + statistiques de trafic réelles (vpnStageSnapshot / trafficSnapshot)
-  wireguard_flutter_plus: ^1.0.0
+  # Client SSH pur Dart : authentification + proxy SOCKS5 local via le
+  # tunnel SSH (ssh -D). Panel ShaHaN = comptes SSH Linux, pas WireGuard.
+  dartssh2: ^2.22.0
 
   # Stockage local (token, forfait actif, préférences, thème, langue)
   shared_preferences: ^2.2.3

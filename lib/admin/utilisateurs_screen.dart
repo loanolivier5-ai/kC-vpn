@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import '../models/forfait.dart';
-import '../models/utilisateur.dart';
-import '../services/utilisateur_service.dart';
+import '../services/admin_api_service.dart';
 import '../theme/app_theme.dart';
 
+/// Écran Admin > Utilisateurs, branché sur la vraie API Admin ShaHaN
+/// (login, list, create, revoke, unrevoke) — l'API elle-même n'est pas
+/// modifiée, ce fichier ne fait que la consommer.
 class UtilisateursScreen extends StatefulWidget {
   const UtilisateursScreen({super.key});
 
@@ -13,10 +14,44 @@ class UtilisateursScreen extends StatefulWidget {
 }
 
 class _UtilisateursScreenState extends State<UtilisateursScreen> {
-  @override
-  void initState() {
-    super.initState();
-    context.read<UtilisateurService>().charger();
+  final _api = AdminApiService();
+  final _emailCtrl = TextEditingController(text: 'KC@gmai.com');
+  final _passwordCtrl = TextEditingController();
+
+  bool _connecte = false;
+  bool _chargement = false;
+  String? _erreur;
+  List<UtilisateurShahan> _utilisateurs = [];
+
+  Future<void> _seConnecter() async {
+    setState(() {
+      _chargement = true;
+      _erreur = null;
+    });
+    try {
+      final ok = await _api.login(_emailCtrl.text.trim(), _passwordCtrl.text);
+      if (!ok) {
+        setState(() => _erreur = 'Identifiants admin refusés');
+      } else {
+        setState(() => _connecte = true);
+        await _rafraichir();
+      }
+    } catch (e) {
+      setState(() => _erreur = 'Connexion au serveur impossible');
+    } finally {
+      setState(() => _chargement = false);
+    }
+  }
+
+  Future<void> _rafraichir() async {
+    setState(() => _chargement = true);
+    try {
+      _utilisateurs = await _api.list();
+    } catch (e) {
+      _erreur = 'Impossible de charger la liste';
+    } finally {
+      setState(() => _chargement = false);
+    }
   }
 
   Future<void> _creerUtilisateur() async {
@@ -34,62 +69,146 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
     );
     if (forfaitChoisi == null || !mounted) return;
 
-    final utilisateur =
-        await context.read<UtilisateurService>().creerUtilisateur(forfaitChoisi);
-
-    if (!mounted) return;
-    showDialog(
+    final usernameCtrl = TextEditingController();
+    final passwordCtrl = TextEditingController();
+    final valide = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Token créé'),
-        content: SelectableText(utilisateur.token),
+        title: const Text('Nouveau compte SSH'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: usernameCtrl,
+              decoration: const InputDecoration(labelText: 'Username'),
+            ),
+            TextField(
+              controller: passwordCtrl,
+              decoration: const InputDecoration(labelText: 'Password'),
+            ),
+          ],
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Fermer')),
+          TextButton(
+              onPressed: () => Navigator.pop(context, false), child: const Text('Annuler')),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Créer')),
         ],
       ),
     );
+    if (valide != true || !mounted) return;
+
+    setState(() => _chargement = true);
+    try {
+      await _api.creer(
+        username: usernameCtrl.text.trim(),
+        password: passwordCtrl.text,
+        traffic: forfaitChoisi.volumeGo.toInt(),
+        multiuser: 1,
+        days: forfaitChoisi.dureeJours,
+      );
+      await _rafraichir();
+    } catch (e) {
+      setState(() => _erreur = 'Création refusée');
+    } finally {
+      setState(() => _chargement = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final service = context.watch<UtilisateurService>();
-
     return Scaffold(
       appBar: AppBar(title: const Text('Utilisateurs - Admin')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _creerUtilisateur,
-        icon: const Icon(Icons.add),
-        label: const Text('Nouveau token'),
-      ),
-      body: service.utilisateurs.isEmpty
-          ? const Center(child: Text('Aucun utilisateur pour le moment'))
-          : ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: service.utilisateurs.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 10),
-              itemBuilder: (context, i) => _carteUtilisateur(context, service, service.utilisateurs[i]),
-            ),
+      floatingActionButton: _connecte
+          ? FloatingActionButton.extended(
+              onPressed: _creerUtilisateur,
+              icon: const Icon(Icons.add),
+              label: const Text('Nouveau compte'),
+            )
+          : null,
+      body: !_connecte ? _carteLoginAdmin() : _listeUtilisateurs(),
     );
   }
 
-  Widget _carteUtilisateur(BuildContext context, UtilisateurService service, Utilisateur u) {
-    final statutCouleur = u.expire ? KCColors.danger : KCColors.green;
+  Widget _carteLoginAdmin() {
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text('Connexion Admin ShaHaN',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _emailCtrl,
+                decoration: const InputDecoration(labelText: 'Email admin'),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _passwordCtrl,
+                obscureText: true,
+                decoration: const InputDecoration(labelText: 'Mot de passe'),
+              ),
+              const SizedBox(height: 16),
+              if (_erreur != null) ...[
+                Text(_erreur!, style: const TextStyle(color: KCColors.danger)),
+                const SizedBox(height: 8),
+              ],
+              ElevatedButton(
+                onPressed: _chargement ? null : _seConnecter,
+                child: _chargement
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    : const Text('Se connecter'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _listeUtilisateurs() {
+    if (_chargement) return const Center(child: CircularProgressIndicator());
+    if (_utilisateurs.isEmpty) {
+      return const Center(child: Text('Aucun utilisateur pour le moment'));
+    }
+    return RefreshIndicator(
+      onRefresh: _rafraichir,
+      child: ListView.separated(
+        padding: const EdgeInsets.all(16),
+        itemCount: _utilisateurs.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 10),
+        itemBuilder: (context, i) => _carteUtilisateur(_utilisateurs[i]),
+      ),
+    );
+  }
+
+  Widget _carteUtilisateur(UtilisateurShahan u) {
+    final couleur = u.enable ? KCColors.green : KCColors.danger;
     return Card(
       child: ListTile(
-        title: Text(u.token),
+        leading: Icon(Icons.sim_card, color: couleur),
+        title: Text(u.username),
         subtitle: Text(
-          '${u.forfaitId} • ${u.goRestants.toStringAsFixed(1)} Go restants • '
-          '${u.joursRestants} j • ${u.pourcentUtilise.toStringAsFixed(0)}% utilisé',
+          '${u.traffic} Go • ${u.days} j • ${u.multiuser} appareil(s) • '
+          '${u.enable ? "actif" : "révoqué"}',
         ),
-        leading: Icon(Icons.sim_card, color: statutCouleur),
         trailing: PopupMenuButton<String>(
-          onSelected: (action) {
-            if (action == 'desactiver') service.desactiverUtilisateur(u.token);
-            if (action == 'supprimer') service.supprimerUtilisateur(u.token);
+          onSelected: (action) async {
+            if (action == 'revoquer') await _api.revoquer(u.id);
+            if (action == 'derevoquer') await _api.derevoquer(u.id);
+            await _rafraichir();
           },
-          itemBuilder: (context) => const [
-            PopupMenuItem(value: 'desactiver', child: Text('Désactiver')),
-            PopupMenuItem(value: 'supprimer', child: Text('Supprimer')),
+          itemBuilder: (context) => [
+            if (u.enable)
+              const PopupMenuItem(value: 'revoquer', child: Text('Révoquer'))
+            else
+              const PopupMenuItem(value: 'derevoquer', child: Text('Dé-révoquer')),
           ],
         ),
       ),

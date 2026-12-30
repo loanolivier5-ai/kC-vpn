@@ -1,52 +1,63 @@
-# KC-vpn — Mise en place du serveur WireGuard
+# KC-vpn — Backend ShaHaN (SSH)
 
-## 1. Installer wg-easy sur ton VPS
+Panel : ShaHaN, comptes SSH Linux sur un VPS Ubuntu. Pas de WireGuard,
+pas de Xray/VLESS/Trojan — tout passe par SSH classique.
+
+## Déjà en place (ne pas toucher)
+- VPS Ubuntu, Apache 2.4.52, port 2080
+- Panel web admin : http://TON-IP-DU-VPS:2080/p/admin/
+- API Admin : http://TON-IP-DU-VPS:2080/p/admin-api/index.php
+  (login / list / create / revoke / unrevoke / logout)
+- Base MySQL `ShaHaN`, table `users`
+  (id, username, password, traffic, multiuser, days, enable)
+
+## À déployer : l'API Client
+
+Fichier fourni : `server/client-api/index.php`
 
 ```bash
-docker run -d \
-  --name kc-wg-easy \
-  -e WG_HOST=vpn.mondomaine.com \
-  -e PASSWORD=TON_MOT_DE_PASSE_ADMIN \
-  -v ~/.wg-easy:/etc/wireguard \
-  -p 51820:51820/udp \
-  -p 51821:51821/tcp \
-  --cap-add=NET_ADMIN \
-  --cap-add=SYS_MODULE \
-  --sysctl="net.ipv4.conf.all.src_valid_mark=1" \
-  --restart unless-stopped \
-  weejewel/wg-easy
+# Sur le VPS :
+mkdir -p /var/www/html/p/client-api
+# Copie le contenu de server/client-api/index.php dans ce fichier :
+nano /var/www/html/p/client-api/index.php
+# Remplace DB_USER / DB_PASS par les vrais identifiants MySQL
+# (les mêmes que ceux utilisés par admin-api/index.php).
+# Remplace aussi TON-IP-DU-VPS par l'IP réelle du serveur.
+
+chown -R www-data:www-data /var/www/html/p/client-api
+chmod -R 755 /var/www/html/p/client-api
+
+# Test rapide :
+curl -X POST "http://127.0.0.1:2080/p/client-api/index.php?act=login" \
+     -d "username=kcuser1" -d "password=kcusr1234"
 ```
 
-- `WG_HOST` = host/domaine de TON serveur (celui que tu rentreras aussi
-  dans l'admin KC-vpn, section Configuration Serveur).
-- Port WireGuard par défaut : `51820/udp` (modifiable dans l'admin).
-- Interface web d'admin wg-easy : `http://TON_IP:51821` (à protéger par
-  un reverse proxy + mot de passe fort, ne pas l'exposer publiquement
-  sans protection).
+Réponse attendue si le compte est actif :
+```json
+{"ok":true,"username":"kcuser1","traffic":5,"days":3,
+ "ssh":{"host":"TON-IP-DU-VPS","port":22,"username":"kcuser1","password":"kcusr1234"}}
+```
 
-## 2. Lier wg-easy aux tokens KC-vpn
+## Côté appli Flutter
 
-Quand l'admin KC-vpn crée un utilisateur (token + durée + quota) :
+- `lib/services/client_api_service.dart` appelle cette API pour l'écran
+  Accueil (login utilisateur final).
+- `lib/services/admin_api_service.dart` appelle l'API Admin existante
+  pour l'écran Admin > Utilisateurs (login / list / create / revoke /
+  unrevoke) — cette API n'a pas été modifiée.
+- `lib/services/vpn_service.dart` établit un vrai tunnel SSH (librairie
+  `dartssh2`) et ouvre un proxy SOCKS5 local (`ssh -D`, port 1080).
 
-1. Appeler l'API de wg-easy pour créer un nouveau peer.
-2. Récupérer : clé privée du peer, IP interne attribuée, clé publique du
-   serveur.
-3. Stocker ces 3 valeurs associées au token (backend KC-vpn), pour que
-   `VpnService.connecter()` les récupère au moment du CONNECT.
-4. Quand le quota ou la durée expire, désactiver le peer dans wg-easy.
+## Limite connue : proxy local, pas encore un VPN système
 
-## 3. Configuration Serveur dans l'admin KC-vpn
+Le tunnel SSH fonctionne réellement, mais aujourd'hui il n'ouvre qu'un
+proxy SOCKS5 local sur le téléphone (127.0.0.1:1080). Pour que TOUT le
+trafic de toutes les apps du téléphone passe automatiquement par ce
+tunnel (comme un vrai VPN), il faut en plus un module natif Android
+(`VpnService` + pont vers ce proxy, type tun2socks). Ce module est un
+développement séparé, pas inclus dans ce commit.
 
-Les champs suivants sont modifiables sans recompiler l'appli
-(`lib/services/config_service.dart`) :
-
-- Host (domaine ou IP de ton serveur)
-- Port WireGuard
-- URL de l'API admin (ton backend qui fait le pont avec wg-easy)
-
-## Important
-
-Ce montage est un VPN WireGuard classique : chaque utilisateur consomme
-sa propre data auprès de son opérateur, comme n'importe quel VPN. Il n'y
-a pas de "host full rated" ni de payload SSH pour contourner la
-facturation data — ce point n'a pas été intégré au projet.
+De même, les compteurs de vitesse/trafic (`vitesseDownKoS`, etc.) sont à
+0 pour l'instant : la librairie SSH utilisée n'expose pas de compteur
+d'octets par connexion SOCKS5. Une vraie mesure demandera soit ce module
+natif, soit une remontée des compteurs réseau du VPS côté serveur.

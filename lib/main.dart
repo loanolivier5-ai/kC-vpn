@@ -48,11 +48,7 @@ class _KCVpnAppState extends State<KCVpnApp> {
         body: IndexedStack(
           index: ongletActif,
           children: [
-            const AccueilScreen(
-              nomForfaitActif: 'KC MOIS 30 Go',
-              goRestants: 18.4,
-              joursRestants: 12,
-            ),
+            const AccueilScreen(),
             ForfaitsScreen(),
             ParametresScreen(
               token: 'KC-4F2A-9B01-7C3D',
