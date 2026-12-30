@@ -24,9 +24,9 @@ $DB_USER = 'A_REMPLACER';
 $DB_PASS = 'A_REMPLACER';
 
 // Host/port SSH renvoyés à l'appli pour établir le tunnel.
-// Idéalement, mets ici le même host que celui utilisé pour joindre ce VPS.
+// Le port est lu dans la table server_config (modifiable depuis le
+// panel admin, sans toucher ce fichier). Le host reste fixe ici.
 $SSH_HOST = 'TON-IP-DU-VPS';
-$SSH_PORT = 22;
 
 function repondre($donnees, $code = 200) {
     http_response_code($code);
@@ -64,6 +64,14 @@ $stmt = $pdo->prepare(
 );
 $stmt->execute(['username' => $username]);
 $compte = $stmt->fetch(PDO::FETCH_ASSOC);
+
+// Port SSH courant, lu dans server_config (une seule ligne, modifiable
+// depuis le panel admin sans toucher au code).
+$SSH_PORT = 22;
+$ligneConfig = $pdo->query('SELECT ssh_port FROM server_config LIMIT 1')->fetch(PDO::FETCH_ASSOC);
+if ($ligneConfig && !empty($ligneConfig['ssh_port'])) {
+    $SSH_PORT = (int) $ligneConfig['ssh_port'];
+}
 
 if (!$compte) {
     repondre(['ok' => false, 'err' => 'invalid']);
