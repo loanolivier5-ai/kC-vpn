@@ -12,7 +12,7 @@ jobs:
           ref: ssh-shahan
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.24.0'
+          flutter-version: '3.35.0'
           channel: 'stable'
       - name: Get packages
         run: flutter pub get
