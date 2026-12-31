@@ -3,7 +3,7 @@ class Utilisateur {
   final String token; // ex: KC-4F2A-9B01-...
   final String forfaitId;
   final DateTime dateExpiration;
-  final double quotaGo; // 0 = illimité
+  double quotaGo; // 0 = illimité
   double quotaUtiliseGo;
   bool actif;
 
