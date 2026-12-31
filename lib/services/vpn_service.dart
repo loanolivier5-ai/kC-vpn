@@ -135,7 +135,7 @@ class VpnService extends ChangeNotifier {
         authTimeout: const Duration(seconds: 15),
       );
       await client.authenticated;
-      # FIX 1082: 1 seul forwardDynamic. Le 2e appel re-bindait le meme port -> SocketException shared flag.
+      // FIX 1082: 1 seul forwardDynamic. Le 2e appel re-bindait le meme port -> SocketException shared flag.
       await client.forwardDynamic(bindHost: '127.0.0.1', bindPort: portProxySocksLocal, options: const SSHDynamicForwardOptions());
       _client = client;
       status = KCVpnStatus.connecte;
