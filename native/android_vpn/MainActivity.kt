@@ -2,37 +2,22 @@ package com.kcvpn.app
 
 import android.content.Intent
 import android.net.VpnService
-import androidx.activity.result.contract.ActivityResultContracts
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
-/**
- * Pont entre Flutter et le VPN système Android (KcVpnService).
- * Remplace le MainActivity.kt par défaut généré par `flutter create`.
- */
 class MainActivity : FlutterActivity() {
     private val CHANNEL = "kcvpn.native/vpn"
     private var portSocks = 1082
     private var resultatEnAttente: MethodChannel.Result? = null
-
-    private val lanceurPermissionVpn =
-        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { resultat ->
-            if (resultat.resultCode == RESULT_OK) {
-                demarrerServiceVpn()
-                resultatEnAttente?.success(true)
-            } else {
-                resultatEnAttente?.success(false)
-            }
-            resultatEnAttente = null
-        }
+    private val CODE_VPN = 1001
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "demarrerVpn" -> {
-                                           portSocks = call.argument<Int>("port") ?: 1082
+                    portSocks = call.argument<Int>("port") ?: 1082
                     resultatEnAttente = result
                     demanderPermissionVpn()
                 }
@@ -54,10 +39,24 @@ class MainActivity : FlutterActivity() {
     private fun demanderPermissionVpn() {
         val intent = VpnService.prepare(this)
         if (intent != null) {
-            lanceurPermissionVpn.launch(intent)
+            startActivityForResult(intent, CODE_VPN)
         } else {
             demarrerServiceVpn()
             resultatEnAttente?.success(true)
+            resultatEnAttente = null
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == CODE_VPN) {
+            if (resultCode == RESULT_OK) {
+                demarrerServiceVpn()
+                resultatEnAttente?.success(true)
+            } else {
+                resultatEnAttente?.success(false)
+            }
             resultatEnAttente = null
         }
     }
