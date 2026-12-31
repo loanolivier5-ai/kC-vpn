@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:fl_chart/fl_chart.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../theme/app_theme.dart';
@@ -82,7 +81,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
               const SizedBox(height: 16),
               _carteForfaitActif(context),
               const SizedBox(height: 16),
-              const SizedBox(), // TEST: courbes OFF
+              _carteCourbes(context, vpn),
               const SizedBox(height: 16),
               _carteTotalAujourdhui(context, vpn),
             ],
@@ -196,44 +195,14 @@ class _AccueilScreenState extends State<AccueilScreen> {
   }
 
   Widget _carteCourbes(BuildContext context, VpnService vpn) {
-    final connecte = vpn.status == KCVpnStatus.connecte;
-    final historique = vpn.historiqueSession;
-    final pointsDown = <FlSpot>[];
-    final pointsUp = <FlSpot>[];
-    for (var i = 0; i < historique.length; i++) {
-      pointsDown.add(FlSpot(i.toDouble(), historique[i].koParSecondeDown));
-      pointsUp.add(FlSpot(i.toDouble(), historique[i].koParSecondeUp));
-    }
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('↓ ${connecte ? vpn.debitDownReel.toStringAsFixed(0) : 0} Ko/s', style: const TextStyle(color: KCColors.cyanDownload, fontWeight: FontWeight.bold)),
-                Text('↑ ${connecte ? vpn.debitUpReel.toStringAsFixed(0) : 0} Ko/s', style: const TextStyle(color: KCColors.orangeUpload, fontWeight: FontWeight.bold)),
-              ],
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 140,
-              child: LineChart(
-                LineChartData(
-                  gridData: const FlGridData(show: false),
-                  titlesData: const FlTitlesData(show: false),
-                  borderData: FlBorderData(show: false),
-                  lineBarsData: [
-                    LineChartBarData(spots: connecte && pointsDown.isNotEmpty ? pointsDown : [const FlSpot(0, 0), const FlSpot(1, 0)], isCurved: true, color: KCColors.cyanDownload, barWidth: 2, dotData: const FlDotData(show: false)),
-                    LineChartBarData(spots: connecte && pointsUp.isNotEmpty ? pointsUp : [const FlSpot(0, 0), const FlSpot(1, 0)], isCurved: true, color: KCColors.orangeUpload, barWidth: 2, dotData: const FlDotData(show: false)),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text('Max session : ↓ ${vpn.maxDownKoS.toStringAsFixed(0)} Ko/s  ↑ ${vpn.maxUpKoS.toStringAsFixed(0)} Ko/s', style: Theme.of(context).textTheme.bodyMedium),
+            Text('↓ ${vpn.debitDownReel.toStringAsFixed(0)} Ko/s'),
+            Text('↑ ${vpn.debitUpReel.toStringAsFixed(0)} Ko/s'),
           ],
         ),
       ),
