@@ -36,6 +36,9 @@ jobs:
           mt = m.read_text()
           if "usesCleartextTraffic" not in mt:
               mt = mt.replace("<application", '<application android:usesCleartextTraffic="true" android:networkSecurityConfig="@xml/network_security_config"', 1)
+          # Force permission INTERNET
+          if "android.permission.INTERNET" not in mt:
+              mt = mt.replace("<application", '<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n    <application', 1)
           m.write_text(mt)
           xml_dir = pl.Path("android/app/src/main/res/xml")
           xml_dir.mkdir(parents=True, exist_ok=True)
