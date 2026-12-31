@@ -180,7 +180,7 @@ class VpnService extends ChangeNotifier {
 
   Future<void> _nettoyer() async {
     _timerCourbe?.cancel();
-    try { await _client?.close(); } catch (_) {}
+    try { _client?.close(); } catch (_) {}
     _client = null;
     try { await _tunnelServer?.close(); } catch (_) {}
     _tunnelServer = null;
