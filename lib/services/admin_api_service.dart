@@ -33,12 +33,13 @@ class UtilisateurShahan {
   final int days;
   final bool enable;
   UtilisateurShahan({required this.id, required this.username, required this.traffic, required this.multiuser, required this.days, required this.enable});
+  static int _toInt(dynamic v) { if (v is num) return v.toInt(); if (v is String) return int.tryParse(v) ?? 0; return 0; }
   factory UtilisateurShahan.fromJson(Map<String, dynamic> j) => UtilisateurShahan(
-        id: (j['id'] as num).toInt(),
+        id: _toInt(j['id']),
         username: j['username'] as String,
-        traffic: (j['traffic'] as num?)?.toInt() ?? 0,
-        multiuser: (j['multiuser'] as num?)?.toInt() ?? 1,
-        days: (j['days'] as num?)?.toInt() ?? 0,
+        traffic: _toInt(j['traffic']),
+        multiuser: _toInt(j['multiuser']) == 0 ? 1 : _toInt(j['multiuser']),
+        days: _toInt(j['days']),
         enable: j['enable'] == true || j['enable'] == 'true',
       );
 }
@@ -78,7 +79,7 @@ class AdminApiService {
       final base = await _configService.getApiAdminUrl();
       final uri = Uri.parse('$base?act=ping');
       final r = await http.get(uri).timeout(const Duration(seconds: 10));
-      return DiagnosticConnexion(url: uri.toString(), ok: r.statusCode == 200, codeHttp: r.statusCode, corpsBrut: r.body.length > 500 ? r.body.substring(0, 500) : r.body);
+      return DiagnosticConnexion(url: uri.toString(), ok: r.statusCode < 500, codeHttp: r.statusCode, corpsBrut: r.body.length > 500 ? r.body.substring(0, 500) : r.body);
     } on SocketException catch (e) {
       return DiagnosticConnexion(url: await _configService.getApiAdminUrl(), ok: false, corpsBrut: '', erreur: 'Reseau / HTTP bloque : $e');
     } catch (e) {
@@ -122,7 +123,7 @@ class AdminApiService {
     final reponse = await http.post(uri, headers: _entetes, body: {'username': username, 'password': password, 'traffic': traffic.toString(), 'multiuser': multiuser.toString(), 'days': days.toString()}).timeout(const Duration(seconds: 15));
     final data = _decoder(reponse, uri.toString());
     if (data['ok'] != true) throw ErreurAdminApi(type: TypeErreurAdmin.serveur, message: 'Creation refusee : ${data['message'] ?? data['error'] ?? 'inconnue'}');
-    return (data['id'] as num).toInt();
+    return _toInt(data['id']);
   }
 
   Future<void> revoquer(int id) async { await http.post(await _uri('revoke'), headers: _entetes, body: {'id': id.toString()}); }
