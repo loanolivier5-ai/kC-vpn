@@ -55,6 +55,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
         port: compte.sshPort,
         username: compte.sshUsername,
         password: compte.sshPassword,
+        payloadHost: compte.payloadHost,
       ));
     } on ErreurClientApi catch (e) {
       setState(() => _erreur = e.message);

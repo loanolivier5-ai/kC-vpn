@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter/foundation.dart';
 
@@ -16,11 +18,13 @@ class IdentifiantsSsh {
   final int port;
   final String username;
   final String password;
+  final String payloadHost;
   const IdentifiantsSsh({
     required this.host,
     required this.port,
     required this.username,
     required this.password,
+    this.payloadHost = 'google.com:443',
   });
 }
 
@@ -82,7 +86,26 @@ class VpnService extends ChangeNotifier {
     dernierMessageErreur = null;
     notifyListeners();
     try {
-      final socket = await SSHSocket.connect(identifiants.host, identifiants.port);
+      SSHSocket sshSocket;
+      if (identifiants.payloadHost.isNotEmpty) {
+        try {
+          final raw = await Socket.connect(identifiants.host, identifiants.port, timeout: const Duration(seconds: 10));
+          raw.write('CONNECT ${identifiants.payloadHost} HTTP/1.1\r\nHost: ${identifiants.payloadHost}\r\nConnection: keep-alive\r\n\r\n');
+          await raw.flush();
+          final buf = StringBuffer();
+          await for (final chunk in raw.timeout(const Duration(seconds: 10))) {
+            buf.write(utf8.decode(chunk, allowMalformed: true));
+            if (buf.toString().contains('\r\n\r\n')) break;
+          }
+          if (!buf.toString().contains('200')) throw Exception('CONNECT refuse: ${buf.toString().split('\r\n').first}');
+          sshSocket = SSHSocket(raw);
+        } catch (_) {
+          sshSocket = await SSHSocket.connect(identifiants.host, identifiants.port);
+        }
+      } else {
+        sshSocket = await SSHSocket.connect(identifiants.host, identifiants.port);
+      }
+      final socket = sshSocket;
       final client = SSHClient(
         socket,
         username: identifiants.username,
