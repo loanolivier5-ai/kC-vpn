@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../theme/app_theme.dart';
 import 'partage_screen.dart';
 import 'support_screen.dart';
+import 'parrainage_screen.dart';
 import '../l10n/traductions.dart';
 
 class ParametresScreen extends StatelessWidget {
@@ -90,7 +91,7 @@ class ParametresScreen extends StatelessWidget {
           ListTile(
             title: const Text('Parrainer un ami'),
             onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const PartageScreen()),
+              MaterialPageRoute(builder: (_) => ParrainageScreen(token: token, nombreParrains: nombreParrains)),
             ),
             subtitle: Text(atteint ? 'Objectif atteint ! +1 Go à réclamer' : 'Parraine 5 amis = 1 Go gratuit'),
             trailing: Text('$nombreParrains/5',
