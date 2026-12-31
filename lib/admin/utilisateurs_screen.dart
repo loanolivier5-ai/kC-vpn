@@ -31,15 +31,35 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
     try {
       final ok = await _api.login(_emailCtrl.text.trim(), _passwordCtrl.text);
       if (!ok) {
-        setState(() => _erreur = 'Identifiants admin refusés');
+        setState(() => _erreur = 'Identifiants admin refuses');
       } else {
         setState(() => _connecte = true);
         await _rafraichir();
       }
     } catch (e) {
-      setState(() => _erreur = 'Connexion au serveur impossible');
+      setState(() => _erreur = e.toString());
     } finally {
       setState(() => _chargement = false);
+    }
+  }
+
+  Future<void> _testerConnexion() async {
+    setState(() => _chargement = true);
+    try {
+      final d = await _api.testerConnexion();
+      if (!mounted) return;
+      showDialog(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text(d.ok ? 'Connexion OK' : 'Connexion ECHOUEE'),
+          content: Text('URL:\n${d.url}\n\nCode: ${d.codeHttp ?? '-'}' + (d.erreur != null ? '\n\nErreur: ${d.erreur}' : '') + '\n\nReponse:\n${d.corpsBrut.isEmpty ? '(vide)' : d.corpsBrut}'),
+          actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Fermer'))],
+        ),
+      );
+    } catch (e) {
+      setState(() => _erreur = e.toString());
+    } finally {
+      if (mounted) setState(() => _chargement = false);
     }
   }
 
@@ -48,7 +68,7 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
     try {
       _utilisateurs = await _api.list();
     } catch (e) {
-      _erreur = 'Impossible de charger la liste';
+      _erreur = e.toString();
     } finally {
       setState(() => _chargement = false);
     }
@@ -108,7 +128,7 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
       );
       await _rafraichir();
     } catch (e) {
-      setState(() => _erreur = 'Création refusée');
+      setState(() => _erreur = e.toString());
     } finally {
       setState(() => _chargement = false);
     }
@@ -156,6 +176,11 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
                 Text(_erreur!, style: const TextStyle(color: KCColors.danger)),
                 const SizedBox(height: 8),
               ],
+              OutlinedButton(
+                onPressed: _chargement ? null : _testerConnexion,
+                child: const Text('Tester la connexion'),
+              ),
+              const SizedBox(height: 8),
               ElevatedButton(
                 onPressed: _chargement ? null : _seConnecter,
                 child: _chargement
@@ -174,6 +199,7 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
 
   Widget _listeUtilisateurs() {
     if (_chargement) return const Center(child: CircularProgressIndicator());
+    if (_erreur != null) return Center(child: Padding(padding: const EdgeInsets.all(16), child: Text(_erreur!, style: const TextStyle(color: KCColors.danger))));
     if (_utilisateurs.isEmpty) {
       return const Center(child: Text('Aucun utilisateur pour le moment'));
     }

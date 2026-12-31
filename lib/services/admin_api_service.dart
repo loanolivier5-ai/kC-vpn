@@ -1,8 +1,30 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'config_service.dart';
 
-/// Un utilisateur tel que renvoyé par l'API Admin ShaHaN (?act=list).
+enum TypeErreurAdmin { reseau, identifiants, reponseInvalide, serveur, config }
+
+class ErreurAdminApi implements Exception {
+  final TypeErreurAdmin type;
+  final String message;
+  final String? url;
+  final int? codeHttp;
+  final String? corpsBrut;
+  ErreurAdminApi({required this.type, required this.message, this.url, this.codeHttp, this.corpsBrut});
+  @override
+  String toString() => message;
+}
+
+class DiagnosticConnexion {
+  final String url;
+  final bool ok;
+  final int? codeHttp;
+  final String corpsBrut;
+  final String? erreur;
+  DiagnosticConnexion({required this.url, required this.ok, this.codeHttp, required this.corpsBrut, this.erreur});
+}
+
 class UtilisateurShahan {
   final int id;
   final String username;
@@ -10,16 +32,7 @@ class UtilisateurShahan {
   final int multiuser;
   final int days;
   final bool enable;
-
-  UtilisateurShahan({
-    required this.id,
-    required this.username,
-    required this.traffic,
-    required this.multiuser,
-    required this.days,
-    required this.enable,
-  });
-
+  UtilisateurShahan({required this.id, required this.username, required this.traffic, required this.multiuser, required this.days, required this.enable});
   factory UtilisateurShahan.fromJson(Map<String, dynamic> j) => UtilisateurShahan(
         id: (j['id'] as num).toInt(),
         username: j['username'] as String,
@@ -30,84 +43,88 @@ class UtilisateurShahan {
       );
 }
 
-/// Parle à l'API Admin ShaHaN déjà en place (/p/admin-api/index.php).
-/// Ne modifie rien côté serveur : consomme exactement les actions
-/// existantes (login, list, create, revoke, unrevoke, logout).
-///
-/// L'API utilise une session PHP : on récupère le cookie renvoyé par
-/// ?act=login et on le renvoie sur chaque appel suivant.
 class AdminApiService {
   final ConfigService _configService = ConfigService();
   String? _cookieSession;
 
   Future<Uri> _uri(String act) async {
     final base = await _configService.getApiAdminUrl();
+    if (base.contains('TON-IP-DU-VPS') || base.contains('TON_IP') || base.isEmpty) {
+      throw ErreurAdminApi(type: TypeErreurAdmin.config, message: 'URL Admin non configuree : il reste TON-IP-DU-VPS dans Configuration Serveur. Mets 77.216.224.147 et Sauvegarder.', url: base);
+    }
     return Uri.parse('$base?act=$act');
   }
 
-  Map<String, String> get _entetes =>
-      _cookieSession != null ? {'cookie': _cookieSession!} : {};
+  Map<String, String> get _entetes => _cookieSession != null ? {'cookie': _cookieSession!} : {};
 
   void _memoriserCookie(http.Response reponse) {
     final setCookie = reponse.headers['set-cookie'];
-    if (setCookie != null) {
-      // On ne garde que la paire nom=valeur, avant le premier ';'.
-      _cookieSession = setCookie.split(';').first;
+    if (setCookie != null) _cookieSession = setCookie.split(';').first;
+  }
+
+  Map<String, dynamic> _decoder(http.Response r, String url) {
+    try {
+      final d = jsonDecode(r.body);
+      if (d is Map<String, dynamic>) return d;
+      throw ErreurAdminApi(type: TypeErreurAdmin.reponseInvalide, message: 'Reponse serveur invalide (pas du JSON objet).', url: url, codeHttp: r.statusCode, corpsBrut: r.body);
+    } catch (e) {
+      if (e is ErreurAdminApi) rethrow;
+      throw ErreurAdminApi(type: TypeErreurAdmin.reponseInvalide, message: 'Reponse serveur invalide : ${r.body.length > 200 ? r.body.substring(0, 200) : r.body}', url: url, codeHttp: r.statusCode, corpsBrut: r.body);
+    }
+  }
+
+  Future<DiagnosticConnexion> testerConnexion() async {
+    try {
+      final base = await _configService.getApiAdminUrl();
+      final uri = Uri.parse('$base?act=ping');
+      final r = await http.get(uri).timeout(const Duration(seconds: 10));
+      return DiagnosticConnexion(url: uri.toString(), ok: r.statusCode == 200, codeHttp: r.statusCode, corpsBrut: r.body.length > 500 ? r.body.substring(0, 500) : r.body);
+    } on SocketException catch (e) {
+      return DiagnosticConnexion(url: await _configService.getApiAdminUrl(), ok: false, corpsBrut: '', erreur: 'Reseau / HTTP bloque : $e');
+    } catch (e) {
+      return DiagnosticConnexion(url: await _configService.getApiAdminUrl(), ok: false, corpsBrut: '', erreur: e.toString());
     }
   }
 
   Future<bool> login(String email, String password) async {
-    final reponse = await http
-        .post(await _uri('login'), headers: _entetes, body: {
-      'email': email,
-      'password': password,
-    }).timeout(const Duration(seconds: 15));
-
-    _memoriserCookie(reponse);
-    final data = jsonDecode(reponse.body) as Map<String, dynamic>;
-    return data['ok'] == true;
+    try {
+      final uri = await _uri('login');
+      final reponse = await http.post(uri, headers: _entetes, body: {'email': email, 'password': password}).timeout(const Duration(seconds: 15));
+      _memoriserCookie(reponse);
+      if (reponse.statusCode != 200) throw ErreurAdminApi(type: TypeErreurAdmin.serveur, message: 'Serveur a repondu HTTP ${reponse.statusCode}.', url: uri.toString(), codeHttp: reponse.statusCode, corpsBrut: reponse.body);
+      final data = _decoder(reponse, uri.toString());
+      if (data['ok'] == true) return true;
+      throw ErreurAdminApi(type: TypeErreurAdmin.identifiants, message: 'Email ou mot de passe incorrect. Serveur : ${data['message'] ?? data['error'] ?? 'login refuse'}', url: uri.toString(), codeHttp: reponse.statusCode, corpsBrut: reponse.body);
+    } on ErreurAdminApi { rethrow; }
+    on SocketException { throw ErreurAdminApi(type: TypeErreurAdmin.reseau, message: 'Impossible de joindre le serveur. Verifie Internet + HTTP en clair autorise pour 77.216.224.147.'); }
+    on HttpException { throw ErreurAdminApi(type: TypeErreurAdmin.reseau, message: 'Connexion HTTP bloquee par Android (cleartext). Reinstalle la nouvelle APK.'); }
+    catch (e) { throw ErreurAdminApi(type: TypeErreurAdmin.reseau, message: 'Erreur reseau : $e'); }
   }
 
   Future<void> logout() async {
-    await http.post(await _uri('logout'), headers: _entetes);
+    try { await http.post(await _uri('logout'), headers: _entetes); } catch (_) {}
     _cookieSession = null;
   }
 
   Future<List<UtilisateurShahan>> list() async {
-    final reponse = await http
-        .get(await _uri('list'), headers: _entetes)
-        .timeout(const Duration(seconds: 15));
-    final data = jsonDecode(reponse.body) as Map<String, dynamic>;
-    final liste = (data['users'] as List).cast<Map<String, dynamic>>();
-    return liste.map(UtilisateurShahan.fromJson).toList();
+    try {
+      final uri = await _uri('list');
+      final reponse = await http.get(uri, headers: _entetes).timeout(const Duration(seconds: 15));
+      final data = _decoder(reponse, uri.toString());
+      final liste = (data['users'] as List).cast<Map<String, dynamic>>();
+      return liste.map(UtilisateurShahan.fromJson).toList();
+    } on ErreurAdminApi { rethrow; }
+    catch (e) { throw ErreurAdminApi(type: TypeErreurAdmin.reseau, message: 'Liste impossible : $e'); }
   }
 
-  Future<int> creer({
-    required String username,
-    required String password,
-    required int traffic,
-    required int multiuser,
-    required int days,
-  }) async {
-    final reponse = await http.post(await _uri('create'), headers: _entetes, body: {
-      'username': username,
-      'password': password,
-      'traffic': traffic.toString(),
-      'multiuser': multiuser.toString(),
-      'days': days.toString(),
-    }).timeout(const Duration(seconds: 15));
-    final data = jsonDecode(reponse.body) as Map<String, dynamic>;
-    if (data['ok'] != true) {
-      throw Exception('Création refusée par le serveur');
-    }
+  Future<int> creer({required String username, required String password, required int traffic, required int multiuser, required int days}) async {
+    final uri = await _uri('create');
+    final reponse = await http.post(uri, headers: _entetes, body: {'username': username, 'password': password, 'traffic': traffic.toString(), 'multiuser': multiuser.toString(), 'days': days.toString()}).timeout(const Duration(seconds: 15));
+    final data = _decoder(reponse, uri.toString());
+    if (data['ok'] != true) throw ErreurAdminApi(type: TypeErreurAdmin.serveur, message: 'Creation refusee : ${data['message'] ?? data['error'] ?? 'inconnue'}');
     return (data['id'] as num).toInt();
   }
 
-  Future<void> revoquer(int id) async {
-    await http.post(await _uri('revoke'), headers: _entetes, body: {'id': id.toString()});
-  }
-
-  Future<void> derevoquer(int id) async {
-    await http.post(await _uri('unrevoke'), headers: _entetes, body: {'id': id.toString()});
-  }
+  Future<void> revoquer(int id) async { await http.post(await _uri('revoke'), headers: _entetes, body: {'id': id.toString()}); }
+  Future<void> derevoquer(int id) async { await http.post(await _uri('unrevoke'), headers: _entetes, body: {'id': id.toString()}); }
 }
