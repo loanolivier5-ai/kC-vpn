@@ -244,6 +244,12 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
         trailing: PopupMenuButton<String>(
           onSelected: (action) async {
             if (action == 'copier') { await Clipboard.setData(ClipboardData(text: u.code)); if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Code copie'))); return; }
+            if (action == 'modifier') {
+              final ctrl = TextEditingController(text: u.payloadHost.isNotEmpty ? u.payloadHost : 'google.com:443');
+              final nouveau = await showDialog<String>(context: context, builder: (c) => AlertDialog(title: Text('Modifier ${u.username}'), content: TextField(controller: ctrl, decoration: const InputDecoration(labelText: 'CONNECT Host (ex: google.com:443)')), actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Annuler')), TextButton(onPressed: () => Navigator.pop(c, ctrl.text.trim()), child: const Text('Enregistrer'))]));
+              if (nouveau != null && nouveau.isNotEmpty) { try { await _api.modifierPayloadHost(u.id, nouveau); } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Echec modification: $e'))); } }
+              await _rafraichir(); return;
+            }
             if (action == 'supprimer') {
               final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(title: Text('Supprimer ${u.username} ?'), content: const Text('Suppression definitive du user SSH + code.'), actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annuler')), TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Supprimer'))]));
               if (ok == true) await _api.supprimer(u.id);
@@ -254,6 +260,7 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
           },
           itemBuilder: (context) => [
             const PopupMenuItem(value: 'copier', child: Text('Copier le code')),
+            const PopupMenuItem(value: 'modifier', child: Text('Modifier')),
             const PopupMenuItem(value: 'supprimer', child: Text('Supprimer l utilisateur')),
             if (u.enable)
               const PopupMenuItem(value: 'revoquer', child: Text('Révoquer'))
