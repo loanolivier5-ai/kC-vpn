@@ -32,6 +32,7 @@ class VpnService extends ChangeNotifier {
   static const int portProxySocksLocal = 1080;
 
   SSHClient? _client;
+  ServerSocket? _tunnelServer;
 
   KCVpnStatus status = KCVpnStatus.deconnecte;
   String? dernierMessageErreur;
@@ -92,6 +93,7 @@ class VpnService extends ChangeNotifier {
           final crlf = String.fromCharCodes([13, 10]);
           final raw = await Socket.connect(identifiants.host, 80, timeout: const Duration(seconds: 10));
           final server = await ServerSocket.bind('127.0.0.1', 0);
+          _tunnelServer = server;
           server.listen((local) {
             var headerOk = false;
             var buf = <int>[];
@@ -124,11 +126,12 @@ class VpnService extends ChangeNotifier {
         authTimeout: const Duration(seconds: 15),
       );
       await client.authenticated;
-      await client.forwardDynamic(
-        bindHost: '127.0.0.1',
-        bindPort: portProxySocksLocal,
-        options: const SSHDynamicForwardOptions(),
-      );
+      try {
+        await client.forwardDynamic(bindHost: '127.0.0.1', bindPort: portProxySocksLocal, options: const SSHDynamicForwardOptions());
+      } catch (_) {
+        await Future.delayed(const Duration(milliseconds: 800));
+        await client.forwardDynamic(bindHost: '127.0.0.1', bindPort: portProxySocksLocal, options: const SSHDynamicForwardOptions());
+      }
       _client = client;
       status = KCVpnStatus.connecte;
       _demarrerCourbeTemps();
@@ -177,8 +180,11 @@ class VpnService extends ChangeNotifier {
 
   Future<void> _nettoyer() async {
     _timerCourbe?.cancel();
-    _client?.close();
+    try { await _client?.close(); } catch (_) {}
     _client = null;
+    try { await _tunnelServer?.close(); } catch (_) {}
+    _tunnelServer = null;
+    await Future.delayed(const Duration(milliseconds: 400));
   }
 
   double get totalGoAujourdhui =>
