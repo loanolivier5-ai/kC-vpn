@@ -95,6 +95,10 @@ class VpnService extends ChangeNotifier {
         try {
           final crlf = String.fromCharCodes([13, 10]);
           final raw = await Socket.connect(identifiants.host, 80, timeout: const Duration(seconds: 10));
+          var tplPre = identifiants.payloadTemplate.trim();
+          if (tplPre.isEmpty) { tplPre = 'GET / HTTP/1.1[crlf]Host: [host][crlf][crlf]CONNECT [host_port] HTTP/1.1[crlf]Host: [host][crlf]Connection: Keep-Alive[crlf][crlf]'; }
+          final sshHostPortPre = '${identifiants.host}:${identifiants.port}';
+          final payload = tplPre.replaceAll('[host_port]', sshHostPortPre).replaceAll('[ssh_host]', identifiants.host).replaceAll('[ssh_port]', identifiants.port.toString()).replaceAll('[host]', identifiants.payloadHost).replaceAll('[crlf]', crlf).replaceAll('[lf]', String.fromCharCodes([10])).replaceAll('[port]', identifiants.payloadHost.contains(':') ? identifiants.payloadHost.split(':').last : '443').replaceAll('[host_only]', identifiants.payloadHost.split(':').first);
           final server = await ServerSocket.bind('127.0.0.1', 0);
           _tunnelServer = server;
           server.listen((local) {
@@ -105,7 +109,11 @@ class VpnService extends ChangeNotifier {
               if (!headerOk) {
                 buf.addAll(data);
                 final s = utf8.decode(buf, allowMalformed: true);
-                final idx = s.indexOf(crlf + crlf);
+                // Payload double NPV = 2 requêtes -> attendre 2x CRLFCRLF
+                final nbRequetes = payload.split(crlf + crlf).where((e) => e.trim().isNotEmpty).length;
+                var idx = -1;
+                var pos = 0;
+                for (var i = 0; i < nbRequetes; i++) { final j = s.indexOf(crlf + crlf, pos); if (j < 0) return; idx = j; pos = j + 4; }
                 if (idx < 0) return;
                 if (!s.contains('200')) { local.close(); raw.close(); return; }
                 headerOk = true;
@@ -116,11 +124,12 @@ class VpnService extends ChangeNotifier {
             }, onDone: () => local.close(), onError: (_) => local.close());
             local.listen((d) { if (headerOk) { raw.add(d); } else { pendingLocal.addAll(d); } }, onDone: () => raw.close(), onError: (_) => raw.close());
             var tpl = identifiants.payloadTemplate.trim();
-            if (tpl.isEmpty) { tpl = 'CONNECT [host] HTTP/1.1[crlf]Host: [host][crlf]Connection: keep-alive[crlf][crlf]'; }
+            if (tpl.isEmpty) { tpl = 'GET / HTTP/1.1[crlf]Host: [host][crlf][crlf]CONNECT [host_port] HTTP/1.1[crlf]Host: [host][crlf]Connection: Keep-Alive[crlf][crlf]'; }
             final lf = String.fromCharCodes([10]);
             var hostOnly = identifiants.payloadHost.split(':').first;
             var portOnly = identifiants.payloadHost.contains(':') ? identifiants.payloadHost.split(':').last : '443';
-            var payload = tpl.replaceAll('[crlf]', crlf).replaceAll('[lf]', lf).replaceAll('[host]', identifiants.payloadHost).replaceAll('[host_port]', identifiants.payloadHost).replaceAll('[port]', portOnly).replaceAll('[host_only]', hostOnly);
+            final sshHostPort = '${identifiants.host}:${identifiants.port}';
+            var payload = tpl.replaceAll('[host_port]', sshHostPort).replaceAll('[ssh_host]', identifiants.host).replaceAll('[ssh_port]', identifiants.port.toString()).replaceAll('[host]', identifiants.payloadHost).replaceAll('[crlf]', crlf).replaceAll('[lf]', lf).replaceAll('[port]', portOnly).replaceAll('[host_only]', hostOnly);
             if (!payload.endsWith(crlf + crlf)) { payload += crlf + crlf; }
             raw.write(payload);
           });
