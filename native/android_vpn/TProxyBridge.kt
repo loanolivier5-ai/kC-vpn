@@ -1,4 +1,4 @@
-package com.kcvpn.app
+package com.kcvpn.app.kc_vpn
 
 /**
  * Déclaration des méthodes natives implémentées dans

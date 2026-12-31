@@ -1,4 +1,4 @@
-package com.kcvpn.app
+package com.kcvpn.app.kc_vpn
 
 import android.content.Intent
 import android.net.VpnService

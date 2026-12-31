@@ -54,10 +54,10 @@ jobs:
           PY
       - name: Integrer VPN natif (Kotlin + NDK + hev-socks5-tunnel)
         run: |
-          mkdir -p android/app/src/main/kotlin/com/kcvpn/app
+          mkdir -p android/app/src/main/kotlin/com/kcvpn/app/kc_vpn
           find android/app/src/main -name "MainActivity.kt" -delete
           mkdir -p android/app/src/main/kotlin/com/kcvpn/app
-          cp native/android_vpn/MainActivity.kt native/android_vpn/KcVpnService.kt native/android_vpn/TProxyBridge.kt android/app/src/main/kotlin/com/kcvpn/app/
+          cp native/android_vpn/MainActivity.kt native/android_vpn/KcVpnService.kt native/android_vpn/TProxyBridge.kt android/app/src/main/kotlin/com/kcvpn/app/kc_vpn/
           python3 -c "import pathlib; m=pathlib.Path('android/app/src/main/AndroidManifest.xml'); mt=m.read_text(); mt=mt.replace('</application>', '  <service android:name=\".KcVpnService\" android:permission=\"android.permission.BIND_VPN_SERVICE\" android:exported=\"false\"><intent-filter><action android:name=\"android.net.VpnService\" /></intent-filter></service>\n</application>', 1) if 'KcVpnService' not in mt else mt; m.write_text(mt); print('manifest OK')"
           if [ ! -d native/android_vpn/jni/hev-socks5-tunnel ]; then git clone --recursive https://github.com/heiher/hev-socks5-tunnel native/android_vpn/jni/hev-socks5-tunnel; fi
           echo "y" | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;27.0.12077973" || true
