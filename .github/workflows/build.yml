@@ -72,3 +72,9 @@ jobs:
           path: |
             kcvpn_user.apk
             kcvpn_admin.apk
+      - name: Publier en Release directe (sans ZIP)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="build-${{ github.run_number }}"
+          gh release create "$TAG" kcvpn_user.apk kcvpn_admin.apk --title "KC-VPN $TAG" --notes "Build $TAG - branche ssh-shahan" || gh release upload "$TAG" kcvpn_user.apk kcvpn_admin.apk --clobber
