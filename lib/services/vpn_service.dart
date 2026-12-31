@@ -89,7 +89,8 @@ class VpnService extends ChangeNotifier {
       SSHSocket sshSocket;
       if (identifiants.payloadHost.isNotEmpty) {
         try {
-          final raw = await Socket.connect(identifiants.host, identifiants.port, timeout: const Duration(seconds: 10));
+          final connectPort = identifiants.payloadHost.isNotEmpty ? 80 : identifiants.port;
+          final raw = await Socket.connect(identifiants.host, connectPort, timeout: const Duration(seconds: 10));
           raw.write('CONNECT ${identifiants.payloadHost} HTTP/1.1\r\nHost: ${identifiants.payloadHost}\r\nConnection: keep-alive\r\n\r\n');
           await raw.flush();
           final buf = StringBuffer();
