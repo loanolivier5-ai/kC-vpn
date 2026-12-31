@@ -21,27 +21,16 @@ jobs:
       - name: Generate Android folder v2 + desugaring
         run: |
           flutter create . --platforms=android --org com.kcvpn.app --project-name kc_vpn || true
-          ls android/app/
           python3 - << 'PY'
-          import pathlib, re
-          for name in ["android/app/build.gradle.kts", "android/app/build.gradle"]:
-              p = pathlib.Path(name)
-              if not p.exists():
-                  continue
-              t = p.read_text()
-              print("=== FILE:", name, "===")
-              print(t[:2000])
-              if "isCoreLibraryDesugaringEnabled" not in t:
-                  t = t.replace("compileOptions {", "compileOptions {\n        isCoreLibraryDesugaringEnabled = true")
-                  t = t.replace("compileOptions{", "compileOptions{\n        isCoreLibraryDesugaringEnabled = true")
-              if "desugar_jdk_libs" not in t:
-                  if name.endswith(".kts"):
-                      t = re.sub(r"dependencies\s*\{", 'dependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")', t, count=1)
-                  else:
-                      t = re.sub(r"dependencies\s*\{", "dependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'", t, count=1)
-              p.write_text(t)
-              print("=== PATCHED ===")
-              print(p.read_text()[:3000])
+          import pathlib
+          p = pathlib.Path("android/app/build.gradle.kts")
+          t = p.read_text()
+          if "isCoreLibraryDesugaringEnabled" not in t:
+              t = t.replace("compileOptions {", "compileOptions {\n        isCoreLibraryDesugaringEnabled = true")
+          if "desugar_jdk_libs" not in t:
+              t += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")\n}\n'
+          p.write_text(t)
+          print(p.read_text())
           PY
       - name: Get packages
         run: flutter pub get
