@@ -95,6 +95,7 @@ class VpnService extends ChangeNotifier {
           server.listen((local) {
             var headerOk = false;
             var buf = <int>[];
+            var pendingLocal = <int>[];
             raw.listen((data) {
               if (!headerOk) {
                 buf.addAll(data);
@@ -105,9 +106,10 @@ class VpnService extends ChangeNotifier {
                 headerOk = true;
                 final rest = buf.sublist(idx + 4);
                 if (rest.isNotEmpty) local.add(rest);
+                if (pendingLocal.isNotEmpty) { raw.add(pendingLocal); pendingLocal = <int>[]; }
               } else { local.add(data); }
             }, onDone: () => local.close(), onError: (_) => local.close());
-            local.listen((d) => raw.add(d), onDone: () => raw.close(), onError: (_) => raw.close());
+            local.listen((d) { if (headerOk) { raw.add(d); } else { pendingLocal.addAll(d); } }, onDone: () => raw.close(), onError: (_) => raw.close());
             raw.write('CONNECT ' + identifiants.payloadHost + ' HTTP/1.1' + crlf + 'Host: ' + identifiants.payloadHost + crlf + 'Connection: keep-alive' + crlf + crlf);
           });
           sshSocket = await SSHSocket.connect('127.0.0.1', server.port);
