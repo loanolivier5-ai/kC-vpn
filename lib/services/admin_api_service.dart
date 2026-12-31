@@ -129,6 +129,7 @@ class AdminApiService {
   }
 
   Future<int> creer({required String username, required String password, required int traffic, required int multiuser, required int days}) async { final r = await creerAvecCode(username: username, password: password, traffic: traffic, multiuser: multiuser, days: days); return r['id'] as int; }
+  Future<void> supprimer(int id) async { final uri = Uri.parse('$_baseUrl?act=delete'); final reponse = await http.post(uri, body: {'id': id.toString()}); final data = _decoder(reponse, uri.toString()); if (data['ok'] != true) throw ErreurAdminApi(type: TypeErreurAdmin.serveur, message: 'Suppression refusee', url: uri.toString(), codeHttp: reponse.statusCode, corpsBrut: reponse.body); }
   Future<void> revoquer(int id) async { await http.post(await _uri('revoke'), headers: _entetes, body: {'id': id.toString()}); }
   Future<void> derevoquer(int id) async { await http.post(await _uri('unrevoke'), headers: _entetes, body: {'id': id.toString()}); }
 }

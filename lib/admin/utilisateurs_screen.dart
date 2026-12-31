@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../models/forfait.dart';
 import '../services/admin_api_service.dart';
 import '../theme/app_theme.dart';
@@ -236,11 +237,18 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
         ),
         trailing: PopupMenuButton<String>(
           onSelected: (action) async {
+            if (action == 'copier') { await Clipboard.setData(ClipboardData(text: u.code)); if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Code copie'))); return; }
+            if (action == 'supprimer') {
+              final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(title: Text('Supprimer ${u.username} ?'), content: const Text('Suppression definitive du user SSH + code.'), actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annuler')), TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Supprimer'))]));
+              if (ok == true) await _api.supprimer(u.id);
+            }
             if (action == 'revoquer') await _api.revoquer(u.id);
             if (action == 'derevoquer') await _api.derevoquer(u.id);
             await _rafraichir();
           },
           itemBuilder: (context) => [
+            const PopupMenuItem(value: 'copier', child: Text('Copier le code')),
+            const PopupMenuItem(value: 'supprimer', child: Text('Supprimer l utilisateur')),
             if (u.enable)
               const PopupMenuItem(value: 'revoquer', child: Text('Révoquer'))
             else
