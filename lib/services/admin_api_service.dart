@@ -123,7 +123,7 @@ class AdminApiService {
     final reponse = await http.post(uri, headers: _entetes, body: {'username': username, 'password': password, 'traffic': traffic.toString(), 'multiuser': multiuser.toString(), 'days': days.toString()}).timeout(const Duration(seconds: 15));
     final data = _decoder(reponse, uri.toString());
     if (data['ok'] != true) throw ErreurAdminApi(type: TypeErreurAdmin.serveur, message: 'Creation refusee : ${data['message'] ?? data['error'] ?? 'inconnue'}');
-    return _toInt(data['id']);
+    return UtilisateurShahan._toInt(data['id']);
   }
 
   Future<void> revoquer(int id) async { await http.post(await _uri('revoke'), headers: _entetes, body: {'id': id.toString()}); }
