@@ -1,0 +1,56 @@
+name: Build KC-VPN APK
+on:
+  push:
+    branches: [ssh-shahan]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ssh-shahan
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.35.0'
+          channel: 'stable'
+      - name: Generate Android folder v2 + desugaring
+        run: |
+          flutter create . --platforms=android --org com.kcvpn.app --project-name kc_vpn || true
+          python3 - << 'PY'
+          import pathlib
+          p = pathlib.Path("android/app/build.gradle.kts")
+          t = p.read_text()
+          if "isCoreLibraryDesugaringEnabled" not in t:
+              t = t.replace("compileOptions {", "compileOptions {\n        isCoreLibraryDesugaringEnabled = true")
+          if "desugar_jdk_libs" not in t:
+              t += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")\n}\n'
+          p.write_text(t)
+          PY
+      - name: Get packages
+        run: flutter pub get
+      - name: Generate icons
+        run: dart run flutter_launcher_icons || true
+      - name: Build User APK - com.kcvpn.user
+        run: |
+          sed -i 's/applicationId = "com.kcvpn.app.kc_vpn"/applicationId = "com.kcvpn.user"/' android/app/build.gradle.kts
+          sed -i 's/android:label="kc_vpn"/android:label="KC VPN"/' android/app/src/main/AndroidManifest.xml || true
+          flutter build apk --release -t lib/main_user.dart --target-platform android-arm64
+          cp build/app/outputs/flutter-apk/app-release.apk kcvpn_user.apk
+      - name: Build Admin APK - com.kcvpn.admin
+        run: |
+          sed -i 's/applicationId = "com.kcvpn.user"/applicationId = "com.kcvpn.admin"/' android/app/build.gradle.kts
+          sed -i 's/android:label="KC VPN"/android:label="KC VPN Admin"/' android/app/src/main/AndroidManifest.xml || true
+          flutter build apk --release -t lib/main_admin.dart --target-platform android-arm64
+          cp build/app/outputs/flutter-apk/app-release.apk kcvpn_admin.apk
+      - name: Upload APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: kc-vpn-apks
+          path: |
+            kcvpn_user.apk
+            kcvpn_admin.apk

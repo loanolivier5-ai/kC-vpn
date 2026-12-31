@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'l10n/traductions.dart';
 import 'package:provider/provider.dart';
 import 'theme/app_theme.dart';
 import 'services/vpn_service.dart';
@@ -56,7 +57,7 @@ class _KCVpnAppState extends State<KCVpnApp> {
               modeTheme: modeTheme,
               onChangerTheme: (m) => setState(() => modeTheme = m),
               langue: langue,
-              onChangerLangue: (l) => setState(() => langue = l),
+              onChangerLangue: (l) => setState(() { langue = l; Tr.langue = l; }),
               estVersionAdmin: estVersionAdmin,
               onOuvrirAdmin: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const AdminHomeScreen()),

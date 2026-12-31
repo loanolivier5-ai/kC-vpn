@@ -76,6 +76,8 @@ class VpnService extends ChangeNotifier {
   }
 
   Future<void> connecter(IdentifiantsSsh identifiants) async {
+    if (status == KCVpnStatus.connexionEnCours) return;
+    await _nettoyer();
     status = KCVpnStatus.connexionEnCours;
     dernierMessageErreur = null;
     notifyListeners();

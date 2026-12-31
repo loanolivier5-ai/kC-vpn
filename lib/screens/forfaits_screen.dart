@@ -11,14 +11,21 @@ class ForfaitsScreen extends StatelessWidget {
 
   ForfaitsScreen({super.key, List<Forfait>? forfaits})
     : forfaits = forfaits ?? forfaitsParDefaut;
-  Future<void> _ouvrirWhatsApp(Forfait f) async {
+  Future<void> _ouvrirWhatsApp(BuildContext context, Forfait f) async {
     final message = Uri.encodeComponent(
       'Bonjour, je veux souscrire au forfait ${f.nom} '
       '(${f.volumeGo == 0 ? "Illimité" : "${f.volumeGo.toStringAsFixed(0)} Go"} • '
       '${f.dureeJours} jours • ${f.prixFcfa} F).',
     );
     final uri = Uri.parse('https://wa.me/$numeroWhatsAppAdmin?text=$message');
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
+    try {
+      final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!ok && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Impossible d ouvrir WhatsApp. Numero : +237 679682272 (copie-le)')));
+      }
+    } catch (_) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('WhatsApp non disponible. Numero : +237 679682272')));
+    }
   }
 
   @override
@@ -43,7 +50,7 @@ class ForfaitsScreen extends StatelessWidget {
     return Card(
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
-        onTap: () => _ouvrirWhatsApp(f),
+        onTap: () => _ouvrirWhatsApp(context, f),
         child: Padding(
           padding: const EdgeInsets.all(18),
           child: Row(

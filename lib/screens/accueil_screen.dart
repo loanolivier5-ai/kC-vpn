@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -118,7 +119,15 @@ class _AccueilScreenState extends State<AccueilScreen> {
             ),
             const SizedBox(height: 8),
             TextButton(
-              onPressed: () {},
+              onPressed: () async {
+                final uri = Uri.parse('https://wa.me/237679682272?text=${Uri.encodeComponent('Bonjour, je veux commander un code KC-VPN')}');
+                try {
+                  final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+                  if (!ok && context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('WhatsApp non disponible. Numero : +237 679682272')));
+                } catch (_) {
+                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('WhatsApp non disponible. Numero : +237 679682272')));
+                }
+              },
               child: const Text('Commander un code sur WhatsApp +237 679682272'),
             ),
           ],
