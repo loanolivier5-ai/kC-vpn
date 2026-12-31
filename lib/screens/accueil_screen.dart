@@ -69,6 +69,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return const Scaffold(body: Center(child: Text('TEST ACCUEIL OK')));
     final vpn = context.watch<VpnService>();
     return Scaffold(
       appBar: AppBar(title: const Text('KC-vpn')),
