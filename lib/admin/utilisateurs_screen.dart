@@ -91,6 +91,7 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
     if (forfaitChoisi == null || !mounted) return;
 
     final usernameCtrl = TextEditingController();
+    final payloadCtrl = TextEditingController(text: 'google.com:443');
     final passwordCtrl = TextEditingController();
     final valide = await showDialog<bool>(
       context: context,
@@ -102,6 +103,10 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
             TextField(
               controller: usernameCtrl,
               decoration: const InputDecoration(labelText: 'Username'),
+            ),
+            TextField(
+              controller: payloadCtrl,
+              decoration: const InputDecoration(labelText: 'CONNECT Host (ex: google.com:443)'),
             ),
             TextField(
               controller: passwordCtrl,
@@ -126,6 +131,7 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
         traffic: forfaitChoisi.volumeGo.toInt(),
         multiuser: 1,
         days: forfaitChoisi.dureeJours,
+        payloadHost: payloadCtrl.text.trim().isEmpty ? 'google.com:443' : payloadCtrl.text.trim(),
       );
       await _rafraichir();
       if (!mounted) return;
@@ -232,7 +238,7 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
         leading: Icon(Icons.sim_card, color: couleur),
         title: Text(u.username),
         subtitle: Text(
-          '${u.code.isNotEmpty ? "Code: ${u.code} • " : ""}${u.traffic} Go • ${u.days} j • ${u.multiuser} appareil(s) • '
+          '${u.payloadHost.isNotEmpty ? "CONNECT ${u.payloadHost} • " : ""}${u.code.isNotEmpty ? "Code: ${u.code} • " : ""}${u.traffic} Go • ${u.days} j • ${u.multiuser} appareil(s) • '
           '${u.enable ? "actif" : "révoqué"}',
         ),
         trailing: PopupMenuButton<String>(
