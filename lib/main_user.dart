@@ -46,15 +46,8 @@ class _KCVpnUserAppState extends State<KCVpnUserApp> {
           index: ongletActif,
           children: [
             const AccueilScreen(),
-            // TEST CRASH: Forfaits desactive
-            const SizedBox(),
-            // TEST CRASH: Parametres desactive
-            const SizedBox(),
-              langue: langue,
-              onChangerLangue: (l) => setState(() { langue = l; Tr.langue = l; }),
-              estVersionAdmin: false,
-              onOuvrirAdmin: null,
-            ),
+            const SizedBox(), // TEST: Forfaits OFF
+            const SizedBox(), // TEST: Parametres OFF
           ],
         ),
         bottomNavigationBar: NavigationBar(
