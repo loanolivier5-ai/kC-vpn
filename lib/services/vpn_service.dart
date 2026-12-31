@@ -89,17 +89,24 @@ class VpnService extends ChangeNotifier {
       SSHSocket sshSocket;
       if (identifiants.payloadHost.isNotEmpty) {
         try {
-          final connectPort = identifiants.payloadHost.isNotEmpty ? 80 : identifiants.port;
+          final connectPort = 80;
           final raw = await Socket.connect(identifiants.host, connectPort, timeout: const Duration(seconds: 10));
-          raw.write('CONNECT ${identifiants.payloadHost} HTTP/1.1\r\nHost: ${identifiants.payloadHost}\r\nConnection: keep-alive\r\n\r\n');
+          raw.write('CONNECT ${identifiants.payloadHost} HTTP/1.1
+Host: ${identifiants.payloadHost}
+Connection: keep-alive
+
+');
           await raw.flush();
-          final buf = StringBuffer();
-          await for (final chunk in raw.timeout(const Duration(seconds: 10))) {
-            buf.write(utf8.decode(chunk, allowMalformed: true));
-            if (buf.toString().contains('\r\n\r\n')) break;
-          }
-          if (!buf.toString().contains('200')) throw Exception('CONNECT refuse: ${buf.toString().split('\r\n').first}');
-          sshSocket = SSHSocket(raw);
+          final first = await raw.first.timeout(const Duration(seconds: 10));
+          final head = utf8.decode(first, allowMalformed: true);
+          if (!head.contains('200')) throw Exception('CONNECT refuse: ${head.split('
+').first}');
+          final server = await ServerSocket.bind('127.0.0.1', 0);
+          server.listen((local) {
+            local.listen((d) => raw.add(d), onDone: () => raw.close(), onError: (_) => raw.close());
+            raw.listen((d) => local.add(d), onDone: () => local.close(), onError: (_) => local.close());
+          });
+          sshSocket = await SSHSocket.connect('127.0.0.1', server.port);
         } catch (_) {
           sshSocket = await SSHSocket.connect(identifiants.host, identifiants.port);
         }
