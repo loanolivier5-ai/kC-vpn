@@ -89,22 +89,33 @@ class VpnService extends ChangeNotifier {
       SSHSocket sshSocket;
       if (identifiants.payloadHost.isNotEmpty) {
         try {
-          final connectPort = 80;
-          final raw = await Socket.connect(identifiants.host, connectPort, timeout: const Duration(seconds: 10));
-          raw.write('CONNECT ${identifiants.payloadHost} HTTP/1.1
+          final raw = await Socket.connect(identifiants.host, 80, timeout: const Duration(seconds: 10));
+          final server = await ServerSocket.bind('127.0.0.1', 0);
+          server.listen((local) {
+            var headerOk = false;
+            var buf = <int>[];
+            raw.listen((data) {
+              if (!headerOk) {
+                buf.addAll(data);
+                final s = utf8.decode(buf, allowMalformed: true);
+                final idx = s.indexOf('
+
+');
+                if (idx < 0) return;
+                if (!s.contains('200')) { local.close(); raw.close(); return; }
+                headerOk = true;
+                final rest = buf.sublist(idx + 4);
+                if (rest.isNotEmpty) local.add(rest);
+              } else {
+                local.add(data);
+              }
+            }, onDone: () => local.close(), onError: (_) => local.close());
+            local.listen((d) => raw.add(d), onDone: () => raw.close(), onError: (_) => raw.close());
+            raw.write('CONNECT ${identifiants.payloadHost} HTTP/1.1
 Host: ${identifiants.payloadHost}
 Connection: keep-alive
 
 ');
-          await raw.flush();
-          final first = await raw.first.timeout(const Duration(seconds: 10));
-          final head = utf8.decode(first, allowMalformed: true);
-          if (!head.contains('200')) throw Exception('CONNECT refuse: ${head.split('
-').first}');
-          final server = await ServerSocket.bind('127.0.0.1', 0);
-          server.listen((local) {
-            local.listen((d) => raw.add(d), onDone: () => raw.close(), onError: (_) => raw.close());
-            raw.listen((d) => local.add(d), onDone: () => local.close(), onError: (_) => local.close());
           });
           sshSocket = await SSHSocket.connect('127.0.0.1', server.port);
         } catch (_) {
