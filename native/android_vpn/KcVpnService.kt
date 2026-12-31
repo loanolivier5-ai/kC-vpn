@@ -28,7 +28,7 @@ class KcVpnService : VpnService() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_CONNECTER -> demarrerTunnel()
+            ACTION_CONNECTER -> { socksPort = intent?.getIntExtra("socksPort", 1082) ?: 1082; demarrerTunnel() }
             ACTION_DECONNECTER -> arreterTunnel()
         }
         return START_STICKY
@@ -88,13 +88,14 @@ class KcVpnService : VpnService() {
      * 1080. Voir leur documentation pour les options avancées (IPv6,
      * exclusions de route, etc.)
      */
+    private var socksPort = 1082
     private fun genererConfigYaml(): String = """
         tunnel:
           name: tun0
           mtu: 8500
           ipv4: 10.10.10.2
         socks5:
-          port: 1080
+          port: $socksPort
           address: 127.0.0.1
           udp: udp
     """.trimIndent()

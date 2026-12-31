@@ -13,6 +13,7 @@ import io.flutter.plugin.common.MethodChannel
  */
 class MainActivity : FlutterActivity() {
     private val CHANNEL = "kcvpn.native/vpn"
+    private var portSocks = 1082
     private var resultatEnAttente: MethodChannel.Result? = null
 
     private val lanceurPermissionVpn =
@@ -31,6 +32,7 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "demarrerVpn" -> {
+                                           portSocks = call.argument<Int>("port") ?: 1082
                     resultatEnAttente = result
                     demanderPermissionVpn()
                 }
@@ -63,6 +65,7 @@ class MainActivity : FlutterActivity() {
     private fun demarrerServiceVpn() {
         val intent = Intent(this, KcVpnService::class.java).apply {
             action = KcVpnService.ACTION_CONNECTER
+            putExtra("socksPort", portSocks)
         }
         startService(intent)
     }

@@ -10,8 +10,8 @@ class VpnNativeBridge {
 
   /// Demande la permission VPN système (popup Android) puis démarre
   /// KcVpnService. Retourne false si l'utilisateur refuse la permission.
-  Future<bool> demarrer() async {
-    final ok = await _canal.invokeMethod<bool>('demarrerVpn');
+  Future<bool> demarrer({required int port}) async {
+    final ok = await _canal.invokeMethod<bool>('demarrerVpn', {'port': port});
     return ok ?? false;
   }
 

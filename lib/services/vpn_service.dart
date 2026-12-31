@@ -147,6 +147,10 @@ class VpnService extends ChangeNotifier {
           continue;
         }
       }
+      // FIX PORT LIBRE: 1er port libre 1082-1182
+      for (var portTest = 1082; portTest <= 1182; portTest++) {
+        try { final test = await ServerSocket.bind('127.0.0.1', portTest); await test.close(); portProxySocksLocal = portTest; break; } catch (_) { continue; }
+      }
       _client = client;
       // FIX 1082: _client avant forwardDynamic sinon fuite + retry 3x
       Object? lastErr;
@@ -163,7 +167,7 @@ class VpnService extends ChangeNotifier {
       if (lastErr != null) throw lastErr;
       status = KCVpnStatus.connecte;
       _demarrerCourbeTemps();
-      try { await VpnNativeBridge().demarrer(); } catch (_) {}
+      try { await VpnNativeBridge().demarrer(port: portProxySocksLocal); } catch (_) {}
       client.done.then((_) {
         if (status == KCVpnStatus.connecte) {
           status = KCVpnStatus.deconnecte;
