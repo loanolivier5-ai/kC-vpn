@@ -10,6 +10,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ssh-shahan
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.35.0'
@@ -17,7 +21,6 @@ jobs:
       - name: Generate Android folder v2
         run: |
           flutter create . --platforms=android --org com.kcvpn.app --project-name kc_vpn || true
-          cat android/app/src/main/kotlin/com/kcvpn/app/MainActivity.kt || cat android/app/src/main/kotlin/*/MainActivity.kt || echo "MainActivity OK"
       - name: Get packages
         run: flutter pub get
       - name: Generate icons
