@@ -10,10 +10,10 @@ class ConfigService {
 
   // Valeurs par défaut : à remplacer depuis la page
   // "Configuration Serveur" de l'admin, ou directement ici avec l'IP du VPS.
-  static const String hostParDefaut = 'TON-IP-DU-VPS';
+  static const String hostParDefaut = '77.216.224.147';
   static const int portSshParDefaut = 22;
-  static const String apiAdminParDefaut = 'http://TON-IP-DU-VPS:2080/p/admin-api/index.php';
-  static const String apiClientParDefaut = 'http://TON-IP-DU-VPS:2080/p/client-api/index.php';
+  static const String apiAdminParDefaut = 'http://77.216.224.147:2080/p/admin-api/index.php';
+  static const String apiClientParDefaut = 'http://77.216.224.147:2080/p/client-api/index.php';
 
   Future<String> getHost() async {
     final prefs = await SharedPreferences.getInstance();

@@ -89,6 +89,10 @@ class ParametresScreen extends StatelessWidget {
           const Divider(height: 1),
           ListTile(
             title: const Text('Parrainer un ami'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const PartageScreen()),
+            ),
             subtitle: Text(atteint ? 'Objectif atteint ! +1 Go à réclamer' : 'Parraine 5 amis = 1 Go gratuit'),
             trailing: Text('$nombreParrains/5',
                 style: TextStyle(fontWeight: FontWeight.bold, color: atteint ? KCColors.green : Colors.grey)),
