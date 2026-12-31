@@ -250,6 +250,30 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
         ),
         trailing: PopupMenuButton<String>(
           onSelected: (action) async {
+            if (action == 'info') {
+              await showDialog(context: context, builder: (c) => AlertDialog(
+                title: Text('Info - ${u.username}'),
+                content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Username: ${u.username}'),
+                  const SizedBox(height: 6),
+                  Text('Code: ${u.code}'),
+                  const SizedBox(height: 6),
+                  Text('Statut: ${u.enable ? 'Actif' : 'Revoque'}'),
+                  const SizedBox(height: 6),
+                  Text('CONNECT Host: ${u.payloadHost}'),
+                  const SizedBox(height: 6),
+                  Text('Payload Template: ${u.payloadTemplate.isEmpty ? '(vide)' : u.payloadTemplate}'),
+                  const SizedBox(height: 6),
+                  Text('Traffic: ${u.traffic} MB'),
+                  const SizedBox(height: 6),
+                  Text('Appareils max: ${u.multiuser}'),
+                  const SizedBox(height: 6),
+                  Text('Jours: ${u.days}'),
+                ])),
+                actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Fermer'))],
+              ));
+              return;
+            }
             if (action == 'copier') { await Clipboard.setData(ClipboardData(text: u.code)); if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Code copie'))); return; }
             if (action == 'modifier') {
               final ctrl = TextEditingController(text: u.payloadHost.isNotEmpty ? u.payloadHost : 'google.com:443');
@@ -267,6 +291,7 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
             await _rafraichir();
           },
           itemBuilder: (context) => [
+            const PopupMenuItem(value: 'info', child: Text('Info')),
             const PopupMenuItem(value: 'copier', child: Text('Copier le code')),
             const PopupMenuItem(value: 'modifier', child: Text('Modifier')),
             const PopupMenuItem(value: 'supprimer', child: Text('Supprimer l utilisateur')),
