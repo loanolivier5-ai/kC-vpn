@@ -6,6 +6,7 @@ import 'services/utilisateur_service.dart';
 import 'screens/accueil_screen.dart';
 import 'screens/forfaits_screen.dart';
 import 'screens/parametres_screen.dart';
+import 'l10n/traductions.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -52,7 +53,7 @@ class _KCVpnUserAppState extends State<KCVpnUserApp> {
               modeTheme: modeTheme,
               onChangerTheme: (m) => setState(() => modeTheme = m),
               langue: langue,
-              onChangerLangue: (l) => setState(() => langue = l),
+              onChangerLangue: (l) => setState(() { langue = l; Tr.langue = l; }),
               estVersionAdmin: false,
               onOuvrirAdmin: null,
             ),
@@ -61,10 +62,10 @@ class _KCVpnUserAppState extends State<KCVpnUserApp> {
         bottomNavigationBar: NavigationBar(
           selectedIndex: ongletActif,
           onDestinationSelected: (i) => setState(() => ongletActif = i),
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Accueil'),
-            NavigationDestination(icon: Icon(Icons.sim_card_outlined), label: 'Forfaits'),
-            NavigationDestination(icon: Icon(Icons.settings_outlined), label: 'Paramètres'),
+          destinations: [
+            NavigationDestination(icon: Icon(Icons.home_outlined), label: Tr.t('accueil')),
+            NavigationDestination(icon: Icon(Icons.sim_card_outlined), label: Tr.t('forfaits')),
+            NavigationDestination(icon: Icon(Icons.settings_outlined), label: Tr.t('parametres')),
           ],
         ),
       ),

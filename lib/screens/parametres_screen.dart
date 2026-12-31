@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../theme/app_theme.dart';
 import 'partage_screen.dart';
 import 'support_screen.dart';
+import '../l10n/traductions.dart';
 
 class ParametresScreen extends StatelessWidget {
   final String token;
@@ -30,7 +31,7 @@ class ParametresScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Paramètres')),
+      appBar: AppBar(title: Text(Tr.t('parametres'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -114,7 +115,7 @@ class ParametresScreen extends StatelessWidget {
       child: Column(
         children: [
           ListTile(
-            title: const Text('Thème'),
+            title: Text(Tr.t('theme')),
             subtitle: Text(_libelleTheme(modeTheme)),
             trailing: DropdownButton<KCThemeMode>(
               value: modeTheme,
@@ -129,7 +130,7 @@ class ParametresScreen extends StatelessWidget {
           ),
           const Divider(height: 1),
           ListTile(
-            title: const Text('Langue'),
+            title: Text(Tr.t('langue')),
             subtitle: Text(langue == 'fr' ? 'Français' : 'English'),
             trailing: DropdownButton<String>(
               value: langue,
@@ -151,11 +152,11 @@ class ParametresScreen extends StatelessWidget {
   String _libelleTheme(KCThemeMode m) {
     switch (m) {
       case KCThemeMode.clair:
-        return 'Clair';
+        return Tr.t('clair');
       case KCThemeMode.sombre:
-        return 'Sombre';
+        return Tr.t('sombre');
       case KCThemeMode.systeme:
-        return 'Système';
+        return Tr.t('systeme');
     }
   }
 
