@@ -31,7 +31,7 @@ class IdentifiantsSsh {
 }
 
 class VpnService extends ChangeNotifier {
-  static const int portProxySocksLocal = 1082;
+  int portProxySocksLocal = 1082;
 
   SSHClient? _client;
   ServerSocket? _tunnelServer;
@@ -135,6 +135,17 @@ class VpnService extends ChangeNotifier {
         authTimeout: const Duration(seconds: 15),
       );
       await client.authenticated;
+      // FIX 1082 FINAL: ne plus forcer 1082, prendre le 1er port libre
+      for (var portTest = 1082; portTest <= 1182; portTest++) {
+        try {
+          final test = await ServerSocket.bind('127.0.0.1', portTest);
+          await test.close();
+          portProxySocksLocal = portTest;
+          break;
+        } catch (_) {
+          continue;
+        }
+      }
       _client = client;
       // FIX 1082: _client avant forwardDynamic sinon fuite + retry 3x
       Object? lastErr;
