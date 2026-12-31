@@ -89,7 +89,6 @@ class ParametresScreen extends StatelessWidget {
           const Divider(height: 1),
           ListTile(
             title: const Text('Parrainer un ami'),
-            trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const PartageScreen()),
             ),
