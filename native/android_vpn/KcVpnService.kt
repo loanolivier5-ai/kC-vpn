@@ -1,108 +1,84 @@
 package com.kcvpn.app.kc_vpn
 
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.net.VpnService
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.util.Log
+import androidx.core.app.NotificationCompat
 import java.io.File
 
-/**
- * VPN système Android : capture TOUT le trafic du téléphone et le relaie
- * vers le proxy SOCKS5 local (127.0.0.1:1080) ouvert par le tunnel SSH
- * côté Dart (dartssh2 / forwardDynamic dans vpn_service.dart).
- *
- * Le vrai travail de "paquet IP -> connexion SOCKS5" est fait par la
- * bibliothèque native hev-socks5-tunnel (tun2socks), appelée ici via JNI.
- * Voir native/android_vpn/README.md pour l'intégration NDK exacte.
- */
 class KcVpnService : VpnService() {
-
     companion object {
-        private const val TAG = "KcVpnService"
+        private const val TAG = "KCVPN"
+        private const val CHANNEL_ID = "kcvpn_tunnel_channel"
+        private const val NOTIF_ID = 1001
         const val ACTION_CONNECTER = "com.kcvpn.app.CONNECTER"
         const val ACTION_DECONNECTER = "com.kcvpn.app.DECONNECTER"
-
     }
-
-    private var tun: ParcelFileDescriptor? = null
+    private var vpnInterface: ParcelFileDescriptor? = null
+    @Volatile private var running = false
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        when (intent?.action) {
-            ACTION_CONNECTER -> { socksPort = intent?.getIntExtra("socksPort", 1082) ?: 1082; demarrerTunnel() }
-            ACTION_DECONNECTER -> arreterTunnel()
-        }
-        return START_STICKY
+        return try {
+            when (intent?.action) {
+                ACTION_DECONNECTER -> { arreterTunnel(); START_NOT_STICKY }
+                ACTION_CONNECTER, null -> {
+                    promoteForegroundSafe()
+                    if (!TProxyBridge.estChargee) { Log.e(TAG, "libkcvpnjni non chargée, arrêt propre"); arreterTunnel(); return START_NOT_STICKY }
+                    val socksPort = intent?.getIntExtra("socksPort", 1082) ?: 1082
+                    if (!demarrerTunnel(socksPort)) { arreterTunnel(); return START_NOT_STICKY }
+                    START_STICKY
+                }
+                else -> START_NOT_STICKY
+            }
+        } catch (t: Throwable) { Log.e(TAG, "onStartCommand failure", t); arreterTunnel(); START_NOT_STICKY }
     }
 
-    private fun demarrerTunnel() {
-        if (tun != null) return // déjà connecté
-
-        val builder = Builder()
-            .setSession("KC-vpn")
-            .addAddress("10.10.10.2", 32)
-            .addDnsServer("1.1.1.1")
-            .addRoute("0.0.0.0", 0)
-            .setMtu(8500)
-
-        // Évite que le trafic de l'appli elle-même ne reboucle dans son
-        // propre tunnel (sinon la connexion SSH se bloque elle-même).
+    private fun promoteForegroundSafe() {
         try {
-            builder.addDisallowedApplication(packageName)
-        } catch (e: Exception) {
-            Log.w(TAG, "addDisallowedApplication a échoué: $e")
-        }
-
-        if (!TProxyBridge.estChargee) { Log.w(TAG, "TUN sans tun2socks, on ne demarre pas le TUN"); return }
-        tun = builder.establish()
-        val fd = tun?.fd ?: run {
-            Log.e(TAG, "Impossible d'établir l'interface TUN")
-            return
-        }
-
-        val config = genererConfigYaml()
-        val cheminConfig = File(filesDir, "tun2socks.yml")
-        cheminConfig.writeText(config)
-
-        Thread {
-            try {
-                TProxyBridge.nativeDemarrer(cheminConfig.absolutePath, fd)
-            } catch (e: Exception) {
-                Log.e(TAG, "Erreur tun2socks: $e")
+            val nm = getSystemService(NotificationManager::class.java)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                nm?.createNotificationChannel(NotificationChannel(CHANNEL_ID, "KC-VPN Service", NotificationManager.IMPORTANCE_LOW))
             }
-        }.start()
+            val notif: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
+                .setContentTitle("KC-VPN").setContentText("Tunnel actif")
+                .setSmallIcon(android.R.drawable.ic_lock_idle_lock).setOngoing(true).build()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                startForeground(NOTIF_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(NOTIF_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+            } else { startForeground(NOTIF_ID, notif) }
+        } catch (t: Throwable) { Log.e(TAG, "promoteForegroundSafe failed", t) }
+    }
+
+    private fun ecrireConfig(socksPort: Int): String {
+        val f = File(cacheDir, "hev-socks5-tunnel.yml")
+        f.writeText("tunnel:\n  mtu: 1400\nsocks5:\n  address: 127.0.0.1\n  port: $socksPort\n  udp: 'tcp'\n")
+        return f.absolutePath
+    }
+
+    private fun demarrerTunnel(socksPort: Int): Boolean {
+        if (running) return true
+        return try {
+            val builder = Builder().setSession("KC-VPN").addAddress("10.66.0.2", 32).addRoute("0.0.0.0", 0).setMtu(1400)
+            try { builder.addDisallowedApplication(packageName) } catch (t: Throwable) { Log.e(TAG, "addDisallowed skipped", t) }
+            val pfd = builder.establish() ?: return false
+            vpnInterface = pfd
+            val ok = TProxyBridge.demarrerSafe(ecrireConfig(socksPort), pfd.detachFd())
+            running = ok; ok
+        } catch (t: Throwable) { Log.e(TAG, "demarrerTunnel failed", t); false }
     }
 
     private fun arreterTunnel() {
-        try {
-            TProxyBridge.nativeArreter()
-        } catch (e: Exception) {
-            Log.w(TAG, "nativeArreter a échoué: $e")
-        }
-        tun?.close()
-        tun = null
-        stopSelf()
+        running = false
+        TProxyBridge.arreterSafe()
+        try { vpnInterface?.close() } catch (t: Throwable) { Log.e(TAG, "close failed", t) }
+        finally { vpnInterface = null; try { stopForeground(STOP_FOREGROUND_REMOVE) } catch (_: Throwable) {}; stopSelf() }
     }
-
-    /**
-     * Config minimale pour hev-socks5-tunnel : redirige tout vers le
-     * proxy SOCKS5 local ouvert par le tunnel SSH (dartssh2) sur le port
-     * 1080. Voir leur documentation pour les options avancées (IPv6,
-     * exclusions de route, etc.)
-     */
-    private var socksPort = 1082
-    private fun genererConfigYaml(): String = """
-        tunnel:
-          name: tun0
-          mtu: 8500
-          ipv4: 10.10.10.2
-        socks5:
-          port: $socksPort
-          address: 127.0.0.1
-          udp: udp
-    """.trimIndent()
-
-    override fun onDestroy() {
-        arreterTunnel()
-        super.onDestroy()
-    }
+    override fun onDestroy() { arreterTunnel(); super.onDestroy() }
 }

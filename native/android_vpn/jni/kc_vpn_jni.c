@@ -35,7 +35,7 @@ static void *fil_tunnel(void *arg) {
 }
 
 JNIEXPORT void JNICALL
-Java_com_kcvpn_app_TProxyBridge_nativeDemarrer(JNIEnv *env, jobject thiz,
+Java_com_kcvpn_app_kc_1vpn_TProxyBridge_nativeDemarrer(JNIEnv *env, jobject thiz,
                                                 jstring chemin_config, jint fd) {
     pthread_mutex_lock(&mutex);
     if (en_cours) {
@@ -55,7 +55,7 @@ Java_com_kcvpn_app_TProxyBridge_nativeDemarrer(JNIEnv *env, jobject thiz,
 }
 
 JNIEXPORT void JNICALL
-Java_com_kcvpn_app_TProxyBridge_nativeArreter(JNIEnv *env, jobject thiz) {
+Java_com_kcvpn_app_kc_1vpn_TProxyBridge_nativeArreter(JNIEnv *env, jobject thiz) {
     pthread_mutex_lock(&mutex);
     if (!en_cours) {
         pthread_mutex_unlock(&mutex);
@@ -68,7 +68,7 @@ Java_com_kcvpn_app_TProxyBridge_nativeArreter(JNIEnv *env, jobject thiz) {
 }
 
 JNIEXPORT jlongArray JNICALL
-Java_com_kcvpn_app_TProxyBridge_nativeStats(JNIEnv *env, jobject thiz) {
+Java_com_kcvpn_app_kc_1vpn_TProxyBridge_nativeStats(JNIEnv *env, jobject thiz) {
     size_t tx_paquets = 0, tx_octets = 0, rx_paquets = 0, rx_octets = 0;
     hev_socks5_tunnel_stats(&tx_paquets, &tx_octets, &rx_paquets, &rx_octets);
 
