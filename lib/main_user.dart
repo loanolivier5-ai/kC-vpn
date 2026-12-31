@@ -45,7 +45,7 @@ class _KCVpnUserAppState extends State<KCVpnUserApp> {
           index: ongletActif,
           children: [
             const AccueilScreen(),
-            const ForfaitsScreen(),
+            ForfaitsScreen(),
             ParametresScreen(
               token: userService.tokenActif ?? '',
               nombreParrains: userService.nombreParrains,
