@@ -18,9 +18,21 @@ jobs:
         with:
           flutter-version: '3.35.0'
           channel: 'stable'
-      - name: Generate Android folder v2
+      - name: Generate Android folder v2 + desugaring
         run: |
           flutter create . --platforms=android --org com.kcvpn.app --project-name kc_vpn || true
+          python3 - << 'PY'
+          import pathlib
+          p = pathlib.Path("android/app/build.gradle.kts")
+          t = p.read_text()
+          if "isCoreLibraryDesugaringEnabled" not in t:
+              t = t.replace("compileOptions {", "compileOptions {\n        isCoreLibraryDesugaringEnabled = true")
+              t = t.replace('dependencies {', 'dependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")')
+              p.write_text(t)
+              print("desugaring OK")
+          else:
+              print("deja OK")
+          PY
       - name: Get packages
         run: flutter pub get
       - name: Generate icons
