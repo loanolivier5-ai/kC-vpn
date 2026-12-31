@@ -1,3 +1,4 @@
+import 'vpn_native_bridge.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -162,6 +163,7 @@ class VpnService extends ChangeNotifier {
       if (lastErr != null) throw lastErr;
       status = KCVpnStatus.connecte;
       _demarrerCourbeTemps();
+      try { await VpnNativeBridge().demarrer(); } catch (_) {}
       client.done.then((_) {
         if (status == KCVpnStatus.connecte) {
           status = KCVpnStatus.deconnecte;
@@ -207,6 +209,7 @@ class VpnService extends ChangeNotifier {
 
   Future<void> _nettoyer() async {
     _timerCourbe?.cancel();
+    try { await VpnNativeBridge().arreter(); } catch (_) {}
     try { _client?.close(); } catch (_) {}
     _client = null;
     try { await _tunnelServer?.close(); } catch (_) {}

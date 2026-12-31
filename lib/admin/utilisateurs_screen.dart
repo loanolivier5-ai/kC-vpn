@@ -264,7 +264,7 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
                   const SizedBox(height: 6),
                   Text('Payload Template: ${u.payloadTemplate.isEmpty ? '(vide)' : u.payloadTemplate}'),
                   const SizedBox(height: 6),
-                  Text('Traffic: ${u.traffic} MB'),
+                  Text('Traffic: ${u.traffic} Go'),
                   const SizedBox(height: 6),
                   Text('Appareils max: ${u.multiuser}'),
                   const SizedBox(height: 6),
