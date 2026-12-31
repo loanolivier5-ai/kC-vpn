@@ -89,6 +89,7 @@ class VpnService extends ChangeNotifier {
       SSHSocket sshSocket;
       if (identifiants.payloadHost.isNotEmpty) {
         try {
+          final crlf = String.fromCharCodes([13, 10]);
           final raw = await Socket.connect(identifiants.host, 80, timeout: const Duration(seconds: 10));
           final server = await ServerSocket.bind('127.0.0.1', 0);
           server.listen((local) {
@@ -98,32 +99,20 @@ class VpnService extends ChangeNotifier {
               if (!headerOk) {
                 buf.addAll(data);
                 final s = utf8.decode(buf, allowMalformed: true);
-                final idx = s.indexOf('
-
-');
+                final idx = s.indexOf(crlf + crlf);
                 if (idx < 0) return;
                 if (!s.contains('200')) { local.close(); raw.close(); return; }
                 headerOk = true;
                 final rest = buf.sublist(idx + 4);
                 if (rest.isNotEmpty) local.add(rest);
-              } else {
-                local.add(data);
-              }
+              } else { local.add(data); }
             }, onDone: () => local.close(), onError: (_) => local.close());
             local.listen((d) => raw.add(d), onDone: () => raw.close(), onError: (_) => raw.close());
-            raw.write('CONNECT ${identifiants.payloadHost} HTTP/1.1
-Host: ${identifiants.payloadHost}
-Connection: keep-alive
-
-');
+            raw.write('CONNECT ' + identifiants.payloadHost + ' HTTP/1.1' + crlf + 'Host: ' + identifiants.payloadHost + crlf + 'Connection: keep-alive' + crlf + crlf);
           });
           sshSocket = await SSHSocket.connect('127.0.0.1', server.port);
-        } catch (_) {
-          sshSocket = await SSHSocket.connect(identifiants.host, identifiants.port);
-        }
-      } else {
-        sshSocket = await SSHSocket.connect(identifiants.host, identifiants.port);
-      }
+        } catch (_) { sshSocket = await SSHSocket.connect(identifiants.host, identifiants.port); }
+      } else { sshSocket = await SSHSocket.connect(identifiants.host, identifiants.port); }
       final socket = sshSocket;
       final client = SSHClient(
         socket,
