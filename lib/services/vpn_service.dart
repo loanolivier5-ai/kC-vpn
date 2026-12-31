@@ -98,7 +98,7 @@ class VpnService extends ChangeNotifier {
           var tplPre = identifiants.payloadTemplate.trim();
           if (tplPre.isEmpty) { tplPre = 'GET / HTTP/1.1[crlf]Host: [host][crlf][crlf]CONNECT [host_port] HTTP/1.1[crlf]Host: [host][crlf]Connection: Keep-Alive[crlf][crlf]'; }
           final sshHostPortPre = '${identifiants.host}:${identifiants.port}';
-          final payload = tplPre.replaceAll('[host_port]', sshHostPortPre).replaceAll('[ssh_host]', identifiants.host).replaceAll('[ssh_port]', identifiants.port.toString()).replaceAll('[host]', identifiants.payloadHost).replaceAll('[crlf]', crlf).replaceAll('[lf]', String.fromCharCodes([10])).replaceAll('[port]', identifiants.payloadHost.contains(':') ? identifiants.payloadHost.split(':').last : '443').replaceAll('[host_only]', identifiants.payloadHost.split(':').first);
+          var payload = tplPre.replaceAll('[host_port]', sshHostPortPre).replaceAll('[ssh_host]', identifiants.host).replaceAll('[ssh_port]', identifiants.port.toString()).replaceAll('[host]', identifiants.payloadHost).replaceAll('[crlf]', crlf).replaceAll('[lf]', String.fromCharCodes([10])).replaceAll('[port]', identifiants.payloadHost.contains(':') ? identifiants.payloadHost.split(':').last : '443').replaceAll('[host_only]', identifiants.payloadHost.split(':').first);
           final server = await ServerSocket.bind('127.0.0.1', 0);
           _tunnelServer = server;
           server.listen((local) {
@@ -123,13 +123,6 @@ class VpnService extends ChangeNotifier {
               } else { local.add(data); }
             }, onDone: () => local.close(), onError: (_) => local.close());
             local.listen((d) { if (headerOk) { raw.add(d); } else { pendingLocal.addAll(d); } }, onDone: () => raw.close(), onError: (_) => raw.close());
-            var tpl = identifiants.payloadTemplate.trim();
-            if (tpl.isEmpty) { tpl = 'GET / HTTP/1.1[crlf]Host: [host][crlf][crlf]CONNECT [host_port] HTTP/1.1[crlf]Host: [host][crlf]Connection: Keep-Alive[crlf][crlf]'; }
-            final lf = String.fromCharCodes([10]);
-            var hostOnly = identifiants.payloadHost.split(':').first;
-            var portOnly = identifiants.payloadHost.contains(':') ? identifiants.payloadHost.split(':').last : '443';
-            final sshHostPort = '${identifiants.host}:${identifiants.port}';
-            var payload = tpl.replaceAll('[host_port]', sshHostPort).replaceAll('[ssh_host]', identifiants.host).replaceAll('[ssh_port]', identifiants.port.toString()).replaceAll('[host]', identifiants.payloadHost).replaceAll('[crlf]', crlf).replaceAll('[lf]', lf).replaceAll('[port]', portOnly).replaceAll('[host_only]', hostOnly);
             if (!payload.endsWith(crlf + crlf)) { payload += crlf + crlf; }
             raw.write(payload);
           });
