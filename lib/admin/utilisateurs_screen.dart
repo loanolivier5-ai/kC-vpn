@@ -127,6 +127,16 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
         days: forfaitChoisi.dureeJours,
       );
       await _rafraichir();
+      if (!mounted) return;
+      final codeCree = (resCree['code'] as String?) ?? '';
+      await showDialog(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: const Text('Compte cree'),
+          content: Text('Username: ${usernameCtrl.text.trim()}\nMot de passe: ${passwordCtrl.text}\n\nCODE A DONNER AU CLIENT:\n$codeCree\n\nLe client tape ce CODE sur l ecran d accueil.'),
+          actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('OK'))],
+        ),
+      );
     } catch (e) {
       setState(() => _erreur = e.toString());
     } finally {
@@ -221,7 +231,7 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
         leading: Icon(Icons.sim_card, color: couleur),
         title: Text(u.username),
         subtitle: Text(
-          '${u.traffic} Go • ${u.days} j • ${u.multiuser} appareil(s) • '
+          '${u.code.isNotEmpty ? "Code: ${u.code} • " : ""}${u.traffic} Go • ${u.days} j • ${u.multiuser} appareil(s) • '
           '${u.enable ? "actif" : "révoqué"}',
         ),
         trailing: PopupMenuButton<String>(
