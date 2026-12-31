@@ -32,7 +32,8 @@ class UtilisateurShahan {
   final int multiuser;
   final int days;
   final bool enable;
-  UtilisateurShahan({required this.id, required this.username, required this.traffic, required this.multiuser, required this.days, required this.enable});
+  final String code;
+  UtilisateurShahan({required this.id, required this.username, required this.traffic, required this.multiuser, required this.days, required this.enable, this.code=''});
   static int _toInt(dynamic v) { if (v is num) return v.toInt(); if (v is String) return int.tryParse(v) ?? 0; return 0; }
   factory UtilisateurShahan.fromJson(Map<String, dynamic> j) => UtilisateurShahan(
         id: _toInt(j['id']),
@@ -41,6 +42,7 @@ class UtilisateurShahan {
         multiuser: _toInt(j['multiuser']) == 0 ? 1 : _toInt(j['multiuser']),
         days: _toInt(j['days']),
         enable: j['enable'] == true || j['enable'] == 'true',
+        code: (j['code'] as String?) ?? '',
       );
 }
 
@@ -118,14 +120,15 @@ class AdminApiService {
     catch (e) { throw ErreurAdminApi(type: TypeErreurAdmin.reseau, message: 'Liste impossible : $e'); }
   }
 
-  Future<int> creer({required String username, required String password, required int traffic, required int multiuser, required int days}) async {
+  Future<Map<String,dynamic>> creerAvecCode({required String username, required String password, required int traffic, required int multiuser, required int days}) async {
     final uri = await _uri('create');
     final reponse = await http.post(uri, headers: _entetes, body: {'username': username, 'password': password, 'traffic': traffic.toString(), 'multiuser': multiuser.toString(), 'days': days.toString()}).timeout(const Duration(seconds: 15));
     final data = _decoder(reponse, uri.toString());
     if (data['ok'] != true) throw ErreurAdminApi(type: TypeErreurAdmin.serveur, message: 'Creation refusee : ${data['message'] ?? data['error'] ?? 'inconnue'}');
-    return UtilisateurShahan._toInt(data['id']);
+    return {'id': UtilisateurShahan._toInt(data['id']), 'code': data['code'] as String? ?? '', 'username': data['username'] as String? ?? ''};
   }
 
+  Future<int> creer({required String username, required String password, required int traffic, required int multiuser, required int days}) async { final r = await creerAvecCode(username: username, password: password, traffic: traffic, multiuser: multiuser, days: days); return r['id'] as int; }
   Future<void> revoquer(int id) async { await http.post(await _uri('revoke'), headers: _entetes, body: {'id': id.toString()}); }
   Future<void> derevoquer(int id) async { await http.post(await _uri('unrevoke'), headers: _entetes, body: {'id': id.toString()}); }
 }

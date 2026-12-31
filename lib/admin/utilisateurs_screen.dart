@@ -119,7 +119,7 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
 
     setState(() => _chargement = true);
     try {
-      await _api.creer(
+      final resCree = await _api.creerAvecCode(
         username: usernameCtrl.text.trim(),
         password: passwordCtrl.text,
         traffic: forfaitChoisi.volumeGo.toInt(),
