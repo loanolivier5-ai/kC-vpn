@@ -105,7 +105,7 @@ class _RentabiliteScreenState extends State<RentabiliteScreen> {
             Text(f.nom, style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 6),
             Text('Prix de vente : ${f.prixFcfa} F'),
-            Text('Volume : ${f.volumeGo} Go'),
+            Text('Volume : ${f.volumeGo == 0 ? '∞' : '${f.volumeGo} Go'}'),
           ],
         ),
       ),

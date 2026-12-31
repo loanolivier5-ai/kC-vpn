@@ -30,20 +30,23 @@ jobs:
           if "desugar_jdk_libs" not in t:
               t += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")\n}\n'
           p.write_text(t)
-          print(p.read_text())
           PY
       - name: Get packages
         run: flutter pub get
       - name: Generate icons
         run: dart run flutter_launcher_icons || true
-      - name: Build User APK
-        run: flutter build apk --release -t lib/main_user.dart --target-platform android-arm64
-      - name: Rename User APK
-        run: cp build/app/outputs/flutter-apk/app-release.apk kcvpn_user.apk
-      - name: Build Admin APK
-        run: flutter build apk --release -t lib/main_admin.dart --target-platform android-arm64
-      - name: Rename Admin APK
-        run: cp build/app/outputs/flutter-apk/app-release.apk kcvpn_admin.apk
+      - name: Build User APK - com.kcvpn.user
+        run: |
+          sed -i 's/applicationId = "com.kcvpn.app.kc_vpn"/applicationId = "com.kcvpn.user"/' android/app/build.gradle.kts
+          sed -i 's/android:label="kc_vpn"/android:label="KC VPN"/' android/app/src/main/AndroidManifest.xml || true
+          flutter build apk --release -t lib/main_user.dart --target-platform android-arm64
+          cp build/app/outputs/flutter-apk/app-release.apk kcvpn_user.apk
+      - name: Build Admin APK - com.kcvpn.admin
+        run: |
+          sed -i 's/applicationId = "com.kcvpn.user"/applicationId = "com.kcvpn.admin"/' android/app/build.gradle.kts
+          sed -i 's/android:label="KC VPN"/android:label="KC VPN Admin"/' android/app/src/main/AndroidManifest.xml || true
+          flutter build apk --release -t lib/main_admin.dart --target-platform android-arm64
+          cp build/app/outputs/flutter-apk/app-release.apk kcvpn_admin.apk
       - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
