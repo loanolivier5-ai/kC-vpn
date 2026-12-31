@@ -46,12 +46,10 @@ class _KCVpnUserAppState extends State<KCVpnUserApp> {
           index: ongletActif,
           children: [
             const AccueilScreen(),
-            ForfaitsScreen(),
-            ParametresScreen(
-              token: userService.tokenActif ?? '',
-              nombreParrains: userService.nombreParrains,
-              modeTheme: modeTheme,
-              onChangerTheme: (m) => setState(() => modeTheme = m),
+            // TEST CRASH: Forfaits desactive
+            const SizedBox(),
+            // TEST CRASH: Parametres desactive
+            const SizedBox(),
               langue: langue,
               onChangerLangue: (l) => setState(() { langue = l; Tr.langue = l; }),
               estVersionAdmin: false,
