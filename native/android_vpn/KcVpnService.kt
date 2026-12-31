@@ -53,6 +53,7 @@ class KcVpnService : VpnService() {
         }
 
         tun = builder.establish()
+        if (!TProxyBridge.estChargee) { Log.w(TAG, "TUN sans tun2socks, on ne demarre pas le natif"); return }
         val fd = tun?.fd ?: run {
             Log.e(TAG, "Impossible d'établir l'interface TUN")
             return

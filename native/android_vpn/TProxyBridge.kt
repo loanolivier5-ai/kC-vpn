@@ -7,8 +7,16 @@ package com.kcvpn.app.kc_vpn
  * correspondre à LOCAL_MODULE dans Android.mk.
  */
 object TProxyBridge {
+    var estChargee = false
+        private set
     init {
-        System.loadLibrary("kcvpnjni")
+        try {
+            System.loadLibrary("kcvpnjni")
+            estChargee = true
+        } catch (e: Throwable) {
+            android.util.Log.w("TProxyBridge", "lib native absente, mode SOCKS seul: $e")
+            estChargee = false
+        }
     }
 
     external fun nativeDemarrer(cheminConfig: String, fd: Int)
