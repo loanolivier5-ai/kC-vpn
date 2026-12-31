@@ -56,6 +56,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
         username: compte.sshUsername,
         password: compte.sshPassword,
         payloadHost: compte.payloadHost,
+        payloadTemplate: await _storage.read(key: 'kc_payload_template') ?? '',
       ));
     } on ErreurClientApi catch (e) {
       setState(() => _erreur = e.message);

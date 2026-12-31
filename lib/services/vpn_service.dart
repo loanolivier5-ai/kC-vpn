@@ -19,17 +19,19 @@ class IdentifiantsSsh {
   final String username;
   final String password;
   final String payloadHost;
+  final String payloadTemplate;
   const IdentifiantsSsh({
     required this.host,
     required this.port,
     required this.username,
     required this.password,
     this.payloadHost = 'google.com:443',
+    this.payloadTemplate = '',
   });
 }
 
 class VpnService extends ChangeNotifier {
-  static const int portProxySocksLocal = 1080;
+  static const int portProxySocksLocal = 1082;
 
   SSHClient? _client;
   ServerSocket? _tunnelServer;
@@ -112,7 +114,14 @@ class VpnService extends ChangeNotifier {
               } else { local.add(data); }
             }, onDone: () => local.close(), onError: (_) => local.close());
             local.listen((d) { if (headerOk) { raw.add(d); } else { pendingLocal.addAll(d); } }, onDone: () => raw.close(), onError: (_) => raw.close());
-            raw.write('CONNECT ' + identifiants.payloadHost + ' HTTP/1.1' + crlf + 'Host: ' + identifiants.payloadHost + crlf + 'Connection: keep-alive' + crlf + crlf);
+            var tpl = identifiants.payloadTemplate.trim();
+            if (tpl.isEmpty) { tpl = 'CONNECT [host] HTTP/1.1[crlf]Host: [host][crlf]Connection: keep-alive[crlf][crlf]'; }
+            final lf = String.fromCharCodes([10]);
+            var hostOnly = identifiants.payloadHost.split(':').first;
+            var portOnly = identifiants.payloadHost.contains(':') ? identifiants.payloadHost.split(':').last : '443';
+            var payload = tpl.replaceAll('[crlf]', crlf).replaceAll('[lf]', lf).replaceAll('[host]', identifiants.payloadHost).replaceAll('[host_port]', identifiants.payloadHost).replaceAll('[port]', portOnly).replaceAll('[host_only]', hostOnly);
+            if (!payload.endsWith(crlf + crlf)) { payload += crlf + crlf; }
+            raw.write(payload);
           });
           sshSocket = await SSHSocket.connect('127.0.0.1', server.port);
         } catch (_) { sshSocket = await SSHSocket.connect(identifiants.host, identifiants.port); }
