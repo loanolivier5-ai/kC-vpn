@@ -69,7 +69,6 @@ class _AccueilScreenState extends State<AccueilScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(body: Center(child: Text('TEST ACCUEIL OK')));
     final vpn = context.watch<VpnService>();
     return Scaffold(
       appBar: AppBar(title: const Text('KC-vpn')),
@@ -83,7 +82,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
               const SizedBox(height: 16),
               _carteForfaitActif(context),
               const SizedBox(height: 16),
-              _carteCourbes(context, vpn),
+              const SizedBox(), // TEST: courbes OFF
               const SizedBox(height: 16),
               _carteTotalAujourdhui(context, vpn),
             ],
