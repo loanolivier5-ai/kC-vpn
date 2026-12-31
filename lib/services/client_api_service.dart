@@ -13,6 +13,7 @@ class CompteSsh {
   final String sshUsername;
   final String sshPassword;
   final String payloadHost;
+  final String payloadTemplate;
 
   CompteSsh({
     required this.username,
@@ -23,6 +24,7 @@ class CompteSsh {
     required this.sshUsername,
     required this.sshPassword,
     this.payloadHost = 'google.com:443',
+    this.payloadTemplate = '',
   });
 
   factory CompteSsh.fromJson(Map<String, dynamic> j) {
@@ -36,6 +38,7 @@ class CompteSsh {
       sshUsername: ssh['username'] as String,
       sshPassword: ssh['password'] as String,
       payloadHost: (j['payload'] is Map ? (j['payload']['host'] as String?) : null) ?? (j['payload_host'] as String?) ?? 'google.com:443',
+      payloadTemplate: (j['payload'] is Map ? (j['payload']['template'] as String?) : null) ?? (j['payload_template'] as String?) ?? '',
     );
   }
 }

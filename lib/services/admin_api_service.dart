@@ -34,7 +34,8 @@ class UtilisateurShahan {
   final bool enable;
   final String code;
   final String payloadHost;
-  UtilisateurShahan({required this.id, required this.username, required this.traffic, required this.multiuser, required this.days, required this.enable, this.code='', this.payloadHost='google.com:443'});
+  final String payloadTemplate;
+  UtilisateurShahan({required this.id, required this.username, required this.traffic, required this.multiuser, required this.days, required this.enable, this.code='', this.payloadHost='google.com:443', this.payloadTemplate=''});
   static int _toInt(dynamic v) { if (v is num) return v.toInt(); if (v is String) return int.tryParse(v) ?? 0; return 0; }
   factory UtilisateurShahan.fromJson(Map<String, dynamic> j) => UtilisateurShahan(
         id: _toInt(j['id']),
@@ -45,6 +46,7 @@ class UtilisateurShahan {
         enable: j['enable'] == true || j['enable'] == 'true',
         code: (j['code'] as String?) ?? '',
         payloadHost: (j['payload_host'] as String?) ?? 'google.com:443',
+        payloadTemplate: (j['payload_template'] as String?) ?? '',
       );
 }
 
@@ -122,17 +124,18 @@ class AdminApiService {
     catch (e) { throw ErreurAdminApi(type: TypeErreurAdmin.reseau, message: 'Liste impossible : $e'); }
   }
 
-  Future<Map<String,dynamic>> creerAvecCode({required String username, required String password, required int traffic, required int multiuser, required int days, String payloadHost='google.com:443'}) async {
+  Future<Map<String,dynamic>> creerAvecCode({required String username, required String password, required int traffic, required int multiuser, required int days, String payloadHost='google.com:443', String payloadTemplate='') async {
     final uri = await _uri('create');
-    final reponse = await http.post(uri, headers: _entetes, body: {'username': username, 'password': password, 'traffic': traffic.toString(), 'multiuser': multiuser.toString(), 'days': days.toString(), 'payload_host': payloadHost}).timeout(const Duration(seconds: 15));
+    final reponse = await http.post(uri, headers: _entetes, body: {'username': username, 'password': password, 'traffic': traffic.toString(), 'multiuser': multiuser.toString(), 'days': days.toString(), 'payload_host': payloadHost, 'payload_template': payloadTemplate}).timeout(const Duration(seconds: 15));
     final data = _decoder(reponse, uri.toString());
     if (data['ok'] != true) throw ErreurAdminApi(type: TypeErreurAdmin.serveur, message: 'Creation refusee : ${data['message'] ?? data['error'] ?? 'inconnue'}');
     return {'id': UtilisateurShahan._toInt(data['id']), 'code': data['code'] as String? ?? '', 'username': data['username'] as String? ?? ''};
   }
 
-  Future<int> creer({required String username, required String password, required int traffic, required int multiuser, required int days, String payloadHost='google.com:443'}) async { final r = await creerAvecCode(username: username, password: password, traffic: traffic, multiuser: multiuser, days: days, payloadHost: payloadHost); return r['id'] as int; }
+  Future<int> creer({required String username, required String password, required int traffic, required int multiuser, required int days, String payloadHost='google.com:443', String payloadTemplate='') async { final r = await creerAvecCode(username: username, password: password, traffic: traffic, multiuser: multiuser, days: days, payloadHost: payloadHost, payloadTemplate: payloadTemplate); return r['id'] as int; }
   Future<void> supprimer(int id) async { final uri = await _uri('delete'); final reponse = await http.post(uri, headers: _entetes, body: {'id': id.toString()}); final data = _decoder(reponse, uri.toString()); if (data['ok'] != true) throw ErreurAdminApi(type: TypeErreurAdmin.serveur, message: 'Suppression refusee', url: uri.toString(), codeHttp: reponse.statusCode, corpsBrut: reponse.body); }
   Future<void> revoquer(int id) async { await http.post(await _uri('revoke'), headers: _entetes, body: {'id': id.toString()}); }
   Future<void> derevoquer(int id) async { await http.post(await _uri('unrevoke'), headers: _entetes, body: {'id': id.toString()}); }
-  Future<void> modifierPayloadHost(int id, String payloadHost) async { final uri = await _uri('update_payload'); final reponse = await http.post(uri, headers: _entetes, body: {'id': id.toString(), 'payload_host': payloadHost}); final data = _decoder(reponse, uri.toString()); if (data['ok'] != true) throw ErreurAdminApi(type: TypeErreurAdmin.serveur, message: 'Modification refusee', url: uri.toString(), codeHttp: reponse.statusCode, corpsBrut: reponse.body); }
+  Future<void> modifierPayloadTemplate(int id, String payloadTemplate) async { final uri = await _uri('update_payload_template'); final reponse = await http.post(uri, headers: _entetes, body: {'id': id.toString(), 'payload_template': payloadTemplate}); final data = _decoder(reponse, uri.toString()); if (data['ok'] != true) throw ErreurAdminApi(type: TypeErreurAdmin.serveur, message: 'Modification refusee', url: uri.toString(), codeHttp: reponse.statusCode, corpsBrut: reponse.body); }
+  Future<void> modifierPayloadHost(int id, String payloadHost) async { final uri = await _uri('update_payload'); final reponse = await http.post(uri, headers: _entetes, body: {'id': id.toString(), 'payload_host': payloadHost, 'payload_template': payloadTemplate}); final data = _decoder(reponse, uri.toString()); if (data['ok'] != true) throw ErreurAdminApi(type: TypeErreurAdmin.serveur, message: 'Modification refusee', url: uri.toString(), codeHttp: reponse.statusCode, corpsBrut: reponse.body); }
 }

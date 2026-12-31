@@ -92,6 +92,7 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
 
     final usernameCtrl = TextEditingController();
     final payloadCtrl = TextEditingController(text: 'google.com:443');
+    final payloadTemplateCtrl = TextEditingController(text: 'CONNECT [host] HTTP/1.1[crlf]Host: [host][crlf]Connection: keep-alive[crlf][crlf]');
     final passwordCtrl = TextEditingController();
     final valide = await showDialog<bool>(
       context: context,
@@ -107,6 +108,11 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
             TextField(
               controller: payloadCtrl,
               decoration: const InputDecoration(labelText: 'CONNECT Host (ex: google.com:443)'),
+            ),
+            TextField(
+              controller: payloadTemplateCtrl,
+              maxLines: 3,
+              decoration: const InputDecoration(labelText: 'Payload Template (ex: CONNECT [host] HTTP/1.1[crlf]Host: [host][crlf][crlf])'),
             ),
             TextField(
               controller: passwordCtrl,
@@ -132,6 +138,7 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
         multiuser: 1,
         days: forfaitChoisi.dureeJours,
         payloadHost: payloadCtrl.text.trim().isEmpty ? 'google.com:443' : payloadCtrl.text.trim(),
+        payloadTemplate: payloadTemplateCtrl.text.trim(),
       );
       await _rafraichir();
       if (!mounted) return;
@@ -246,8 +253,9 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
             if (action == 'copier') { await Clipboard.setData(ClipboardData(text: u.code)); if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Code copie'))); return; }
             if (action == 'modifier') {
               final ctrl = TextEditingController(text: u.payloadHost.isNotEmpty ? u.payloadHost : 'google.com:443');
-              final nouveau = await showDialog<String>(context: context, builder: (c) => AlertDialog(title: Text('Modifier ${u.username}'), content: TextField(controller: ctrl, decoration: const InputDecoration(labelText: 'CONNECT Host (ex: google.com:443)')), actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Annuler')), TextButton(onPressed: () => Navigator.pop(c, ctrl.text.trim()), child: const Text('Enregistrer'))]));
-              if (nouveau != null && nouveau.isNotEmpty) { try { await _api.modifierPayloadHost(u.id, nouveau); } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Echec modification: $e'))); } }
+              final ctrlTpl = TextEditingController(text: u.payloadTemplate);
+              final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(title: Text('Modifier ${u.username}'), content: Column(mainAxisSize: MainAxisSize.min, children: [TextField(controller: ctrl, decoration: const InputDecoration(labelText: 'CONNECT Host')), TextField(controller: ctrlTpl, maxLines: 3, decoration: const InputDecoration(labelText: 'Payload Template'))]), actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annuler')), TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Enregistrer'))]));
+              if (ok == true) { try { await _api.modifierPayloadHost(u.id, ctrl.text.trim()); if (ctrlTpl.text.trim().isNotEmpty) await _api.modifierPayloadTemplate(u.id, ctrlTpl.text.trim()); } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Echec modification: $e'))); } }
               await _rafraichir(); return;
             }
             if (action == 'supprimer') {

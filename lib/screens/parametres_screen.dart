@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../theme/app_theme.dart';
 import 'partage_screen.dart';
-import 'payload_screen.dart';
 import 'support_screen.dart';
 import 'parrainage_screen.dart';
 import '../l10n/traductions.dart';
@@ -106,13 +105,6 @@ class ParametresScreen extends StatelessWidget {
   Widget _carteConnexion(BuildContext context) {
     return Card(
       child: Column(children: [
-      ListTile(
-        title: const Text('Payload - comme NPV'),
-        subtitle: const Text('Editer CONNECT / GET, [crlf], [host]'),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PayloadScreen())),
-      ),
-      const Divider(height: 1),
       ListTile(
         title: const Text('Partager ma connexion'),
         trailing: const Icon(Icons.chevron_right),
