@@ -163,7 +163,6 @@ class VpnService extends ChangeNotifier {
       final client = SSHClient(
         socket,
         username: identifiants.username,
-        onHostKey: (key) async => true, // comme Nova: Hostkey Verified
         onPasswordRequest: () => identifiants.password,
         handshakeTimeout: const Duration(seconds: 30),
         authTimeout: const Duration(seconds: 30),
