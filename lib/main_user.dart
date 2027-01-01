@@ -83,6 +83,13 @@ class _KCVpnUserAppState extends State<KCVpnUserApp> with WidgetsBindingObserver
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<String>(
+      valueListenable: Tr.langueNotifier,
+      builder: (context, _, __) => _buildApp(context),
+    );
+  }
+
+  Widget _buildApp(BuildContext context) {
     final userService = context.watch<UtilisateurService>();
     return MaterialApp(
       title: 'KC-VPN',
@@ -121,5 +128,6 @@ class _KCVpnUserAppState extends State<KCVpnUserApp> with WidgetsBindingObserver
         ),
       ),
     );
+  );
   }
 }

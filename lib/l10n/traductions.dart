@@ -1,5 +1,8 @@
+import 'package:flutter/foundation.dart';
 class Tr {
-  static String langue = 'fr';
+  static final langueNotifier = ValueNotifier<String>('fr');
+  static String get langue => langueNotifier.value;
+  static set langue(String v) { if (langueNotifier.value != v) langueNotifier.value = v; }
   static String t(String key) {
     return _all[langue]?[key] ?? _all['fr']?[key] ?? key;
   }
