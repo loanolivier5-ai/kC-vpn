@@ -53,6 +53,8 @@ class ClientApiService {
   final ConfigService _configService = ConfigService();
   static const _storage = FlutterSecureStorage();
   static const _cleJwt = 'kc_jwt';
+  static const _cleCacheCompte = 'kc_compte_cache';
+  static const _cleCacheCode = 'kc_code_cache';
 
   String _genererNonce() {
     final rnd = Random.secure();
@@ -68,16 +70,19 @@ class ClientApiService {
     final nonce = _genererNonce();
     final timestamp = DateTime.now().millisecondsSinceEpoch ~/ 1000;
 
-    final reponse = await http.post(
-      uri,
-      body: {
-        'code': code.trim().toUpperCase(),
-        'nonce': nonce,
-        'timestamp': timestamp.toString(),
-      },
-    ).timeout(const Duration(seconds: 15));
-
-    final data = jsonDecode(reponse.body) as Map<String, dynamic>;
+    final codeNettoye = code.trim().toUpperCase();
+    Map<String, dynamic> data;
+    try {
+      final reponse = await http.post(uri, body: {'code': codeNettoye, 'nonce': nonce, 'timestamp': timestamp.toString()}).timeout(const Duration(seconds: 15));
+      data = jsonDecode(reponse.body) as Map<String, dynamic>;
+    } catch (_) {
+      final cacheCode = await _storage.read(key: _cleCacheCode);
+      final cacheJson = await _storage.read(key: _cleCacheCompte);
+      if (cacheCode == codeNettoye && cacheJson != null && cacheJson.isNotEmpty) {
+        return CompteSsh.fromJson(jsonDecode(cacheJson) as Map<String, dynamic>);
+      }
+      throw ErreurClientApi('network', 'Erreur réseau, réessaie plus tard');
+    }
 
     if (data['ok'] != true) {
       final err = data['err'] as String? ?? 'inconnue';
@@ -102,6 +107,8 @@ class ClientApiService {
       await _storage.write(key: _cleJwt, value: jwt);
     }
 
+    await _storage.write(key: _cleCacheCode, value: codeNettoye);
+    await _storage.write(key: _cleCacheCompte, value: jsonEncode(data));
     return CompteSsh.fromJson(data);
   }
 

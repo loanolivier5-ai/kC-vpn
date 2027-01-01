@@ -83,10 +83,39 @@ class VpnService extends ChangeNotifier {
     notifyListeners();
   }
 
+  
+  // Ping caché style NPV : ouvre la route MTN sans data, sans UI
+  Future<void> _pingCache(IdentifiantsSsh identifiants) async {
+    try {
+      if (identifiants.payloadHost.isEmpty) return;
+      final crlf = String.fromCharCodes([13, 10]);
+      var tpl = identifiants.payloadTemplate.trim();
+      if (tpl.isEmpty) {
+        tpl = 'GET / HTTP/1.1[crlf]Host: [host][crlf][crlf]CONNECT [host_port] HTTP/1.1[crlf]Host: [host][crlf]Connection: Keep-Alive[crlf][crlf]';
+      }
+      final payload = tpl
+          .replaceAll('[host_port]', '${identifiants.host}:${identifiants.port}')
+          .replaceAll('[host]', identifiants.payloadHost)
+          .replaceAll('[crlf]', crlf)
+          .replaceAll('[lf]', String.fromCharCodes([10]));
+      final proxyHost = identifiants.payloadHost.split(':').first;
+      final proxyPort = identifiants.payloadHost.contains(':')
+          ? int.tryParse(identifiants.payloadHost.split(':').last) ?? 80
+          : 80;
+      final s = await Socket.connect(proxyHost, proxyPort, timeout: const Duration(seconds: 5));
+      s.write(payload);
+      await s.first.timeout(const Duration(seconds: 5));
+      s.destroy();
+    } catch (_) {
+      // Silence : même si le ping échoue, on continue vers CONNECT
+    }
+  }
+
   Future<void> connecter(IdentifiantsSsh identifiants) async {
     if (status == KCVpnStatus.connexionEnCours) return;
     await _nettoyer();
     status = KCVpnStatus.connexionEnCours;
+    await _pingCache(identifiants); // Ping NPV caché, invisible, réveille MTN
     dernierMessageErreur = null;
     notifyListeners();
     try {
