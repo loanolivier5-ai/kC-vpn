@@ -48,6 +48,7 @@ class UtilisateurShahan {
         payloadHost: (j['payload_host'] as String?) ?? 'yamo.mtn.cm:80',
         payloadTemplate: (j['payload_template'] as String?) ?? '',
       );
+  Map<String, dynamic> toJson() => {'id': id, 'username': username, 'traffic': traffic, 'multiuser': multiuser, 'days': days, 'enable': enable, 'code': code, 'payload_host': payloadHost, 'payload_template': payloadTemplate};
 }
 
 class AdminApiService {
