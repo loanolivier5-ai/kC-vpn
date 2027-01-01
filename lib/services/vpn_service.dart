@@ -111,7 +111,11 @@ class VpnService extends ChangeNotifier {
     }
   }
 
+  IdentifiantsSsh? _dernierIdentifiants;
+  List<int>? _derniereStats;
+
   Future<void> connecter(IdentifiantsSsh identifiants) async {
+    _dernierIdentifiants = identifiants;
     if (status == KCVpnStatus.connexionEnCours) return;
     await _nettoyer();
     status = KCVpnStatus.connexionEnCours;
@@ -250,7 +254,20 @@ class VpnService extends ChangeNotifier {
 
   void _demarrerCourbeTemps() {
     _timerCourbe?.cancel();
-    _timerCourbe = Timer.periodic(const Duration(seconds: 1), (_) {
+    _timerCourbe = Timer.periodic(const Duration(seconds: 1), (_) async {
+      // Vitesse reelle depuis le TUN natif, pas depuis Dart
+      try {
+        final s = await VpnNativeBridge().stats();
+        if (s.length >= 4 && _derniereStats != null && _derniereStats!.length >= 4) {
+          final dTx = (s[1] - _derniereStats![1]).clamp(0, 100000000);
+          final dRx = (s[3] - _derniereStats![3]).clamp(0, 100000000);
+          vitesseUpKoS = dTx / 1024.0;
+          vitesseDownKoS = dRx / 1024.0;
+          octetsUpAujourdhui += dTx;
+          octetsDownAujourdhui += dRx;
+        }
+        _derniereStats = List<int>.from(s);
+      } catch (_) {}
       if (status != KCVpnStatus.connecte) return;
       final maintenant = DateTime.now();
       if (maintenant.day != _jourCourant.day) {
@@ -264,6 +281,30 @@ class VpnService extends ChangeNotifier {
       }
       notifyListeners();
     });
+  }
+
+  /// Appele quand tu reviens dans l'app (resumed).
+  /// Si stats natives figees 2s alors que status=connecte -> tunnel mort, Dart mort.
+  Future<bool> reconnecterSiFige() async {
+    if (!estConnecte) return false;
+    final id = _dernierIdentifiants;
+    if (id == null) return false;
+    try {
+      final s1 = await VpnNativeBridge().stats();
+      await Future.delayed(const Duration(seconds: 2));
+      final s2 = await VpnNativeBridge().stats();
+      // stats = [txPackets, txBytes, rxPackets, rxBytes] ou vide
+      final fige = s1.isNotEmpty && s2.isNotEmpty && s1.toString() == s2.toString();
+      if (!fige) return false;
+      LogService.instance.add('Tunnel figé, reconnexion auto...');
+      await deconnecter();
+      await Future.delayed(const Duration(milliseconds: 500));
+      await connecter(id);
+      return true;
+    } catch (e) {
+      LogService.instance.add('Reconnect auto echec: $e');
+      return false;
+    }
   }
 
   Future<void> deconnecter() async {

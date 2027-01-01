@@ -29,13 +29,14 @@ class KCVpnUserApp extends StatefulWidget {
   State<KCVpnUserApp> createState() => _KCVpnUserAppState();
 }
 
-class _KCVpnUserAppState extends State<KCVpnUserApp> {
+class _KCVpnUserAppState extends State<KCVpnUserApp> with WidgetsBindingObserver {
   KCThemeMode modeTheme = KCThemeMode.systeme;
   String langue = 'fr';
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _chargerPrefs();
   }
 
@@ -62,6 +63,23 @@ class _KCVpnUserAppState extends State<KCVpnUserApp> {
     await prefs.setString('kc_langue', l);
   }
   int ongletActif = 0;
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      // Tu reviens apres 3 min dehors -> verifie si tunnel fige
+      try {
+        final vpn = context.read<VpnService>();
+        Future.delayed(const Duration(milliseconds: 500), () => vpn.reconnecterSiFige());
+      } catch (_) {}
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
