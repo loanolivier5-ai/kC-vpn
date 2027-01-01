@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter/foundation.dart';
+import 'log_service.dart';
 
 enum KCVpnStatus { deconnecte, connexionEnCours, connecte, erreur }
 
@@ -114,6 +115,7 @@ class VpnService extends ChangeNotifier {
     if (status == KCVpnStatus.connexionEnCours) return;
     await _nettoyer();
     status = KCVpnStatus.connexionEnCours;
+    LogService.instance.add('Connexion...');
     await _pingCache(identifiants); // Ping NPV caché, invisible, réveille MTN
     dernierMessageErreur = null;
     notifyListeners();
@@ -125,6 +127,7 @@ class VpnService extends ChangeNotifier {
           final proxyHost = identifiants.payloadHost.split(':').first;
           final proxyPort = identifiants.payloadHost.contains(':') ? int.tryParse(identifiants.payloadHost.split(':').last) ?? 80 : 80;
           final raw = await Socket.connect(proxyHost, proxyPort, timeout: const Duration(seconds: 10));
+          LogService.instance.add('Proxy -> connecté');
           var tplPre = identifiants.payloadTemplate.trim();
           if (tplPre.isEmpty) { tplPre = 'GET / HTTP/1.1[crlf]Host: [host][crlf][crlf]CONNECT [host_port] HTTP/1.1[crlf]Host: [host][crlf]Connection: Keep-Alive[crlf][crlf]'; }
           final sshHostPortPre = '${identifiants.host}:${identifiants.port}';
@@ -145,7 +148,8 @@ class VpnService extends ChangeNotifier {
                 var pos = 0;
                 for (var i = 0; i < nbRequetes; i++) { final j = s.indexOf(crlf + crlf, pos); if (j < 0) return; idx = j; pos = j + 4; }
                 if (idx < 0) return;
-                if (!s.contains('200')) { local.close(); raw.close(); return; }
+                if (!s.contains('200')) { LogService.instance.add('CONNECT -> refusé'); local.close(); raw.close(); return; }
+                LogService.instance.add('CONNECT -> 200 OK');
                 headerOk = true;
                 final rest = buf.sublist(idx + 4);
                 if (rest.isNotEmpty) local.add(rest);
@@ -157,6 +161,7 @@ class VpnService extends ChangeNotifier {
             raw.write(payload);
           });
           sshSocket = await SSHSocket.connect('127.0.0.1', server.port);
+          LogService.instance.add('Tunnel -> prêt');
         } catch (_) { sshSocket = await SSHSocket.connect(identifiants.host, identifiants.port); }
       } else { sshSocket = await SSHSocket.connect(identifiants.host, identifiants.port); }
       final socket = sshSocket;
@@ -167,7 +172,9 @@ class VpnService extends ChangeNotifier {
         handshakeTimeout: const Duration(seconds: 30),
         authTimeout: const Duration(seconds: 30),
       );
+      LogService.instance.add('Handshake SSH...');
       await client.authenticated;
+      LogService.instance.add('Auth -> OK');
       // FIX 1082 FINAL: ne plus forcer 1082, prendre le 1er port libre
       for (var portTest = 1082; portTest <= 1182; portTest++) {
         try {
@@ -198,6 +205,7 @@ class VpnService extends ChangeNotifier {
       }
       if (lastErr != null) throw lastErr;
       status = KCVpnStatus.connecte;
+      LogService.instance.add('Connecté');
       _demarrerCourbeTemps();
       try { await VpnNativeBridge().demarrer(port: portProxySocksLocal); } catch (_) {}
       client.done.then((_) {
@@ -212,6 +220,7 @@ class VpnService extends ChangeNotifier {
     } catch (e) {
       status = KCVpnStatus.erreur;
       dernierMessageErreur = 'Connexion SSH impossible : $e';
+      LogService.instance.add('Erreur: $e');
       await _nettoyer();
     }
     notifyListeners();
