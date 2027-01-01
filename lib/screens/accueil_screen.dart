@@ -210,10 +210,10 @@ class _AccueilScreenState extends State<AccueilScreen> {
     final connecte = vpn.status == KCVpnStatus.connecte;
     final enCours = vpn.status == KCVpnStatus.connexionEnCours || _chargementLogin;
     final compte = _compte;
-    final restantGo = compte?.trafficGo ?? 0;
-    // Part du forfait déjà consommée aujourd'hui, pour remplir l'anneau.
-    final consommeGo = (vpn.totalGoAujourdhui).clamp(0, restantGo > 0 ? restantGo : 1);
-    final part = restantGo > 0 ? (1 - (consommeGo / restantGo)).clamp(0.0, 1.0) : 1.0;
+    final totalGo = compte?.trafficGo ?? 0;
+    final consommeGo = (vpn.totalGoCumule).clamp(0, totalGo > 0 ? totalGo : 1);
+    final restantGo = (totalGo - consommeGo).clamp(0, totalGo > 0 ? totalGo : 0);
+    final part = totalGo > 0 ? (restantGo / totalGo).clamp(0.0, 1.0) : 1.0;
     return Card(
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
@@ -287,7 +287,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
               children: [
                 Text(compte?.username ?? '—', style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 4),
-                Text('${(compte?.trafficGo ?? 0).toStringAsFixed(1)} Go restants', style: const TextStyle(color: KCColors.textMuted)),
+                Text('${restantGo.toStringAsFixed(1)} Go restants', style: const TextStyle(color: KCColors.textMuted)),
               ],
             ),
             Text('${compte?.days ?? 0} j', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 24, color: KCColors.green)),

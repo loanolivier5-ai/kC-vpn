@@ -44,6 +44,9 @@ class VpnService extends ChangeNotifier {
 
   int octetsDownAujourdhui = 0;
   int octetsUpAujourdhui = 0;
+  int octetsDownCumule = 0;
+  int octetsUpCumule = 0;
+  String _userCumul = 'defaut';
 
   double vitesseDownKoS = 0;
   double vitesseUpKoS = 0;
@@ -65,10 +68,12 @@ class VpnService extends ChangeNotifier {
   double get debitUpReel => estConnecte ? vitesseUpKoS : 0;
 
   // Appelée plus tard par le pont natif quand la vraie mesure sera dispo
+  Future<void> _chargerCumul() async { try { final pr = await SharedPreferences.getInstance(); octetsDownCumule = pr.getInt('kc_cumul_down_$_userCumul') ?? 0; octetsUpCumule = pr.getInt('kc_cumul_up_$_userCumul') ?? 0; } catch (_) {} }
+  Future<void> _sauverCumul() async { try { final pr = await SharedPreferences.getInstance(); await pr.setInt('kc_cumul_down_$_userCumul', octetsDownCumule); await pr.setInt('kc_cumul_up_$_userCumul', octetsUpCumule); } catch (_) {} }
   void mettreAJourCompteurs(int deltaDown, int deltaUp) {
     if (!estConnecte) return;
-    octetsDownAujourdhui += deltaDown;
-    octetsUpAujourdhui += deltaUp;
+    octetsDownAujourdhui += deltaDown; octetsDownCumule += deltaDown;
+    octetsUpAujourdhui += deltaUp; octetsUpCumule += deltaUp; _sauverCumul();
     notifyListeners();
   }
 
@@ -116,6 +121,8 @@ class VpnService extends ChangeNotifier {
   List<int>? _derniereStats;
 
   Future<void> connecter(IdentifiantsSsh identifiants) async {
+    _userCumul = identifiants.username;
+    await _chargerCumul();
     _dernierIdentifiants = identifiants;
     if (status == KCVpnStatus.connexionEnCours) return;
     await _nettoyer();
@@ -264,8 +271,8 @@ class VpnService extends ChangeNotifier {
           final dRx = (s[3] - _derniereStats![3]).clamp(0, 100000000);
           vitesseUpKoS = dTx / 1024.0;
           vitesseDownKoS = dRx / 1024.0;
-          octetsUpAujourdhui += dTx;
-          octetsDownAujourdhui += dRx;
+          octetsUpAujourdhui += dTx; octetsUpCumule += dTx;
+          octetsDownAujourdhui += dRx; octetsDownCumule += dRx; _sauverCumul();
         }
         _derniereStats = List<int>.from(s);
       } catch (_) {}
@@ -339,6 +346,7 @@ class VpnService extends ChangeNotifier {
     await Future.delayed(const Duration(milliseconds: 800));
   }
 
+  double get totalGoCumule => (octetsDownCumule + octetsUpCumule) / (1024 * 1024 * 1024);
   double get totalGoAujourdhui =>
       (octetsDownAujourdhui + octetsUpAujourdhui) / (1024 * 1024 * 1024);
   double get totalMoDownAujourdhui => octetsDownAujourdhui / (1024 * 1024);
