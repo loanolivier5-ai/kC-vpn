@@ -30,6 +30,9 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
   int _multiuserCreation = 1;
   bool _modeHorsLigne = false;
   int _fileAttente = 0;
+  String _recherche = '';
+  String _filtre = 'Tous';
+  final _rechercheCtrl = TextEditingController();
   static const _secure = FlutterSecureStorage();
 
   Future<void> _debloquerEmpreinte() async {
@@ -133,7 +136,7 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
         children: forfaitsParDefaut
             .map((f) => ListTile(
                   title: Text(f.nom),
-                  subtitle: Text('${f.dureeJours} jours • ${f.prixFcfa} F'),
+                  subtitle: Text('${f.dureeJours} jours \u2022 ${f.prixFcfa} F'),
                   onTap: () => Navigator.pop(context, f),
                 ))
             .toList(),
@@ -281,26 +284,34 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
     if (_utilisateurs.isEmpty) {
       return const Center(child: Text('Aucun utilisateur pour le moment'));
     }
-    return RefreshIndicator(
-      onRefresh: _rafraichir,
-      child: ListView.separated(
-        padding: const EdgeInsets.all(16),
-        itemCount: _utilisateurs.length,
-        separatorBuilder: (_, __) => const SizedBox(height: 10),
-        itemBuilder: (context, i) => _carteUtilisateur(_utilisateurs[i]),
-      ),
-    );
+    final filtres = _utilisateurs.where((u) {
+      if (_filtre == 'Actifs' && !u.enable) return false;
+      if (_filtre == 'Bientot' && !(u.enable && u.days <= 3)) return false;
+      if (_filtre == 'Expires' && !(u.days <= 0 || !u.enable)) return false;
+      if (_recherche.isNotEmpty) {
+        final q = _recherche.toLowerCase();
+        if (!u.username.toLowerCase().contains(q) && !u.code.toLowerCase().contains(q)) return false;
+      }
+      return true;
+    }).toList();
+    return Column(children: [
+      Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 8), child: TextField(controller: _rechercheCtrl, onChanged: (v) => setState(() => _recherche = v.trim()), decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Nom ou code KC', border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(14)))))),
+      SingleChildScrollView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), child: Row(children: ['Tous', 'Actifs', 'Bientot', 'Expires'].map((f) => Padding(padding: const EdgeInsets.only(right: 8), child: ChoiceChip(label: Text(f), selected: _filtre == f, onSelected: (_) => setState(() => _filtre = f)))).toList())),
+      const SizedBox(height: 8),
+      Expanded(child: filtres.isEmpty ? const Center(child: Text('Aucun client pour ce filtre')) : RefreshIndicator(onRefresh: _rafraichir, child: ListView.separated(padding: const EdgeInsets.all(16), itemCount: filtres.length, separatorBuilder: (_, __) => const SizedBox(height: 10), itemBuilder: (context, i) => _carteUtilisateur(filtres[i])))),
+    ]);
   }
 
   Widget _carteUtilisateur(UtilisateurShahan u) {
     final couleur = u.enable ? KCColors.green : KCColors.danger;
+    final maxJours = _utilisateurs.fold<int>(1, (m, e) => e.days > m ? e.days : m);
+    final partJours = (u.days / maxJours).clamp(0.0, 1.0);
     return Card(
       child: ListTile(
         leading: Icon(Icons.sim_card, color: couleur),
         title: Text(u.username),
-        subtitle: Text(
-          '${u.payloadHost.isNotEmpty ? "CONNECT ${u.payloadHost} - " : ""}${u.code.isNotEmpty ? "Code: ${u.code} - " : ""}${u.traffic} Go - ${u.days} j - ${u.multiuser} appareil(s) - ${u.enable ? "actif" : "revoque"}',
-        ),
+        subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [Text(
+          '${u.payloadHost.isNotEmpty ? "CONNECT ${u.payloadHost} - " : ""}${u.code.isNotEmpty ? "Code: ${u.code} - " : ""}${u.traffic} Go - ${u.days} j - ${u.multiuser} appareil(s) - ${u.enable ? "actif" : "revoque"}'), const SizedBox(height: 6), ClipRRect(borderRadius: BorderRadius.circular(99), child: LinearProgressIndicator(value: partJours, minHeight: 6, backgroundColor: KCColors.greenDim, valueColor: AlwaysStoppedAnimation<Color>(u.days <= 3 ? KCColors.danger : KCColors.green))), const SizedBox(height: 4), Text('${u.days} j restants', style: TextStyle(fontSize: 12, color: u.days <= 3 ? KCColors.danger : KCColors.navyText)), ]),
         trailing: PopupMenuButton<String>(
           onSelected: (action) async {
             if (action == 'info') {
