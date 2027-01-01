@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../models/forfait.dart';
 import '../theme/app_theme.dart';
+import '../config/app_config.dart';
 
 /// Numéro WhatsApp admin unique pour souscrire à un forfait.
-const String numeroWhatsAppAdmin = '237679682272';
+// Numero WhatsApp : voir AppConfig.whatsappNumero (1 seul endroit).
 
 class ForfaitsScreen extends StatelessWidget {
   final List<Forfait> forfaits;
@@ -17,14 +18,14 @@ class ForfaitsScreen extends StatelessWidget {
       '(${f.volumeGo == 0 ? "Illimité" : "${f.volumeGo.toStringAsFixed(0)} Go"} • '
       '${f.dureeJours} jours • ${f.prixFcfa} F).',
     );
-    final uri = Uri.parse('https://wa.me/$numeroWhatsAppAdmin?text=$message');
+    final uri = Uri.parse('https://wa.me/${AppConfig.whatsappNumero}?text=$message');
     try {
       final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!ok && context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Impossible d ouvrir WhatsApp. Numero : +237 679682272 (copie-le)')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Impossible d ouvrir WhatsApp. Numero : ${AppConfig.whatsappAffichage} (copie-le)')));
       }
     } catch (_) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('WhatsApp non disponible. Numero : +237 679682272')));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('WhatsApp non disponible. Numero : ${AppConfig.whatsappAffichage}')));
     }
   }
 

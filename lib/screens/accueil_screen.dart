@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../theme/app_theme.dart';
+import '../config/app_config.dart';
 import '../services/vpn_service.dart';
 import '../services/client_api_service.dart';
 
@@ -54,7 +55,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
     try {
       CompteSsh? compte = _compte;
       if (compte == null) { try { compte = await _clientApi.loginParCode(code: 'KC-GRATUIT'); } catch (_) {} }
-      if (compte == null) { setState(() => _erreur = 'Compte gratuit MTN pas encore cree. Admin: creer code KC-GRATUIT (500 Mo/jour, 13 jours).'); return; }
+      if (compte == null) { setState(() => _erreur = 'Compte gratuit MTN pas encore cree. Admin: creer code ${AppConfig.codeGratuit} (${AppConfig.gratuitQuotaMoParJour.toStringAsFixed(0)} Mo/jour, ${AppConfig.gratuitDureeJours} jours).'); return; }
       final pr = await SharedPreferences.getInstance();
       if (!_gratuitActif || _gratuitExpire.isBefore(DateTime.now())) { _gratuitExpire = DateTime.now().add(const Duration(days: 13)); await pr.setString('kc_gratuit_expire', _gratuitExpire.toIso8601String()); }
       await pr.setBool('kc_gratuit_actif', true);
@@ -131,7 +132,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
 
   Widget _carteForfaitGratuit(BuildContext context, VpnService vpn) {
     final consommeMo = vpn.totalMoDownAujourdhui + vpn.totalMoUpAujourdhui;
-    final restantMo = (500 - consommeMo).clamp(0, 500).toDouble();
+    final restantMo = (AppConfig.gratuitQuotaMoParJour - consommeMo).clamp(0, AppConfig.gratuitQuotaMoParJour).toDouble();
     final connecte = vpn.status == KCVpnStatus.connecte;
     final exp = '${_gratuitExpire.day.toString().padLeft(2,'0')}/${_gratuitExpire.month.toString().padLeft(2,'0')}/${_gratuitExpire.year}';
     return Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -146,7 +147,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
       ClipRRect(
         borderRadius: BorderRadius.circular(3),
         child: LinearProgressIndicator(
-          value: (restantMo / 500).clamp(0, 1),
+          value: (restantMo / AppConfig.gratuitQuotaMoParJour).clamp(0, 1),
           minHeight: 6,
           backgroundColor: KCColors.stroke,
           valueColor: const AlwaysStoppedAnimation(KCColors.green),
@@ -189,15 +190,15 @@ class _AccueilScreenState extends State<AccueilScreen> {
             const SizedBox(height: 8),
             TextButton(
               onPressed: () async {
-                final uri = Uri.parse('https://wa.me/237679682272?text=${Uri.encodeComponent('Bonjour, je veux commander un code KC-VPN')}');
+                final uri = Uri.parse(AppConfig.whatsappUrl);
                 try {
                   final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
-                  if (!ok && context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('WhatsApp non disponible. Numero : +237 679682272')));
+                  if (!ok && context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('WhatsApp non disponible. Numero : ${AppConfig.whatsappAffichage}')));
                 } catch (_) {
-                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('WhatsApp non disponible. Numero : +237 679682272')));
+                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('WhatsApp non disponible. Numero : ${AppConfig.whatsappAffichage}')));
                 }
               },
-              child: const Text('Commander un code sur WhatsApp +237 679682272'),
+              child: Text('Commander un code sur WhatsApp ${AppConfig.whatsappAffichage}'),
             ),
           ],
         ),
