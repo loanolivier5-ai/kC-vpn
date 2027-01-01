@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../theme/app_theme.dart';
 import '../config/app_config.dart';
+import '../l10n/traductions.dart';
 import '../models/forfait.dart';
 import '../services/vpn_service.dart';
 import '../services/vpn_native_bridge.dart';
@@ -83,7 +84,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
   Future<void> _connecterVpn(VpnService vpn) async {
     final code = _codeCtrl.text.trim().toUpperCase();
     if (code.isEmpty) {
-      setState(() => _erreur = 'Entre ton code KC-XXXXXX reçu sur WhatsApp');
+      setState(() => _erreur = Tr.t('entre_code_erreur'));
       return;
     }
     setState(() { _chargementLogin = true; _erreur = null; });
@@ -103,7 +104,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
     } on ErreurClientApi catch (e) {
       setState(() => _erreur = e.message);
     } catch (e) {
-      setState(() => _erreur = 'Erreur réseau, réessaie plus tard');
+      setState(() => _erreur = Tr.t('erreur_reseau'));
     } finally {
       setState(() => _chargementLogin = false);
     }
@@ -113,7 +114,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
   Widget build(BuildContext context) {
     final vpn = context.watch<VpnService>();
     return Scaffold(
-      appBar: AppBar(title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('KC-VPN \u26a1', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 20)), Text('Rapidite, Securite et Fluidite', style: TextStyle(fontFamily: 'Georgia', fontStyle: FontStyle.italic, fontSize: 11, color: KCColors.textMuted))])),
+      appBar: AppBar(title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('KC-VPN \u26a1', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 20)), Text(Tr.t('slogan'), style: TextStyle(fontFamily: 'Georgia', fontStyle: FontStyle.italic, fontSize: 11, color: KCColors.textMuted))])),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
@@ -154,11 +155,11 @@ class _AccueilScreenState extends State<AccueilScreen> {
     final exp = '${_gratuitExpire.day.toString().padLeft(2,'0')}/${_gratuitExpire.month.toString().padLeft(2,'0')}/${_gratuitExpire.year}';
     return Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        const Text('MTN · Essai gratuit', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: KCColors.navyText)),
-        _pill(_gratuitActif ? '● Connecté' : 'Disponible'),
+        Text(Tr.t('essai_gratuit'), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: KCColors.navyText)),
+        _pill(_gratuitActif ? '● ${Tr.t('connecte')}' : Tr.t('disponible')),
       ]),
       const SizedBox(height: 10),
-      Text('Restant aujourd\'hui', style: TextStyle(color: KCColors.textMuted, fontSize: 12)),
+      Text(Tr.t('restant_aujourdhui'), style: TextStyle(color: KCColors.textMuted, fontSize: 12)),
       Text('${restantMo.toStringAsFixed(0)} Mo', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 26, color: KCColors.navyText)),
       const SizedBox(height: 8),
       ClipRRect(
@@ -171,9 +172,9 @@ class _AccueilScreenState extends State<AccueilScreen> {
         ),
       ),
       const SizedBox(height: 10),
-      Text('Expiration ~ $exp', style: TextStyle(color: KCColors.textMuted, fontSize: 12)),
+      Text('${Tr.t('expiration')} $exp', style: TextStyle(color: KCColors.textMuted, fontSize: 12)),
       const SizedBox(height: 14),
-      SizedBox(width: double.infinity, child: ElevatedButton(onPressed: _chargementLogin ? null : () => _activerGratuit(vpn), child: Text(connecte ? 'Désactiver' : 'Activer les Go'))),
+      SizedBox(width: double.infinity, child: ElevatedButton(onPressed: _chargementLogin ? null : () => _activerGratuit(vpn), child: Text(connecte ? Tr.t('desactiver') : Tr.t('activer_go')))),
       if (_erreur != null) ...[const SizedBox(height: 8), Text(_erreur!, style: const TextStyle(color: KCColors.danger))],
     ])));
   }
@@ -184,9 +185,9 @@ class _AccueilScreenState extends State<AccueilScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Entre ton code d\'activation', style: Theme.of(context).textTheme.titleLarge),
+            Text(Tr.t('entre_code'), style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 8),
-            const Text('Reçu sur WhatsApp après ton paiement. Pas de mot de passe.', style: TextStyle(color: KCColors.textMuted)),
+            Text(Tr.t('recu_whatsapp'), style: TextStyle(color: KCColors.textMuted)),
             const SizedBox(height: 12),
             TextField(
               controller: _codeCtrl,
@@ -202,7 +203,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
               onPressed: _chargementLogin ? null : () => _connecterVpn(context.read<VpnService>()),
               child: _chargementLogin
                   ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : const Text('Activer et se connecter'),
+                  : Text(Tr.t('activer_connecter')),
             ),
             const SizedBox(height: 8),
             TextButton(
@@ -215,7 +216,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
                   if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('WhatsApp non disponible. Numero : ${AppConfig.whatsappAffichage}')));
                 }
               },
-              child: Text('Commander un code sur WhatsApp ${AppConfig.whatsappAffichage}'),
+              child: Text('${Tr.t('commander_code')} ${AppConfig.whatsappAffichage}'),
             ),
           ],
         ),
@@ -269,7 +270,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
                           color: connecte ? KCColors.green : KCColors.textMuted, size: 36),
                       const SizedBox(height: 6),
                       Text(
-                        connecte ? 'Connecté' : (enCours ? 'Connexion…' : 'Déconnecté'),
+                        connecte ? Tr.t('connecte') : (enCours ? Tr.t('connexion_en_cours') : Tr.t('deconnecte')),
                         style: TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 16,
@@ -282,7 +283,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
             ),
             const SizedBox(height: 14),
             Text(
-              connecte ? 'Touche le cercle pour te déconnecter' : 'Touche le cercle pour te connecter',
+              connecte ? Tr.t('touche_deconnecter') : Tr.t('touche_connecter'),
               style: const TextStyle(color: KCColors.textMuted, fontSize: 13),
             ),
           ],
@@ -305,14 +306,14 @@ class _AccueilScreenState extends State<AccueilScreen> {
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(f.nom, style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 4),
-                const Text('5 Go - 3 jours', style: TextStyle(color: KCColors.textMuted)),
+                Text(Tr.t('duree_best'), style: TextStyle(color: KCColors.textMuted)),
                 const SizedBox(height: 8),
                 Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), decoration: BoxDecoration(border: Border.all(color: KCColors.green), borderRadius: BorderRadius.circular(20)), child: const Text('BEST SELLER', style: TextStyle(fontSize: 11, color: KCColors.green, fontWeight: FontWeight.w700))),
               ])),
               Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                 const Text('500 F', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18, color: KCColors.green)),
                 const SizedBox(height: 8),
-                OutlinedButton(onPressed: () => _choisirBestSeller(f), child: const Text('Choisir')),
+                OutlinedButton(onPressed: () => _choisirBestSeller(f), child: Text(Tr.t('choisir'))),
               ]),
             ]),
           ),
@@ -346,7 +347,7 @@ Widget _carteCourbes(BuildContext context, VpnService vpn) {
               ],
             ),
             const SizedBox(height: 4),
-            Text(last60.isEmpty ? 'En attente de trafic — lance un téléchargement' : 'Temps réel — 60 dernières secondes', style: const TextStyle(color: KCColors.textMuted, fontSize: 12)),
+            Text(last60.isEmpty ? Tr.t('en_attente') : Tr.t('temps_reel'), style: const TextStyle(color: KCColors.textMuted, fontSize: 12)),
             const SizedBox(height: 8),
             SizedBox(
               height: 90,
@@ -356,7 +357,7 @@ Widget _carteCourbes(BuildContext context, VpnService vpn) {
             const SizedBox(height: 4),
             const Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
               Text('60s', style: TextStyle(color: KCColors.textMuted, fontSize: 11)),
-              Text('maintenant', style: TextStyle(color: KCColors.textMuted, fontSize: 11)),
+              Text(Tr.t('maintenant'), style: TextStyle(color: KCColors.textMuted, fontSize: 11)),
             ]),
           ],
         ),
@@ -371,7 +372,7 @@ Widget _carteCourbes(BuildContext context, VpnService vpn) {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Aujourd\'hui', style: TextStyle(color: KCColors.textMuted, fontSize: 12)),
+            Text(Tr.t('aujourdhui'), style: TextStyle(color: KCColors.textMuted, fontSize: 12)),
             Text('${vpn.totalGoAujourdhui.toStringAsFixed(2)} Go', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 22, color: KCColors.navyText)),
             const SizedBox(height: 6),
             Text('↓ ${vpn.totalMoDownAujourdhui.toStringAsFixed(0)} Mo  ↑ ${vpn.totalMoUpAujourdhui.toStringAsFixed(0)} Mo', style: const TextStyle(color: KCColors.textMuted)),
@@ -399,7 +400,7 @@ class _CourbePainter extends CustomPainter {
     final axe = Paint()..color = KCColors.stroke..strokeWidth = 1;
     canvas.drawLine(Offset(0, size.height), Offset(size.width, size.height), axe);
     if (points.length < 2) {
-      final txt = TextPainter(text: const TextSpan(text: 'Pas encore de données', style: TextStyle(color: KCColors.textMuted, fontSize: 12)), textDirection: TextDirection.ltr)..layout();
+      final txt = TextPainter(text: const TextSpan(text: Tr.t('pas_donnees'), style: TextStyle(color: KCColors.textMuted, fontSize: 12)), textDirection: TextDirection.ltr)..layout();
       txt.paint(canvas, Offset(size.width / 2 - 60, size.height / 2 - 8));
       return;
     }

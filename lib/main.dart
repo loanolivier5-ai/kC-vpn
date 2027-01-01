@@ -63,7 +63,7 @@ class _KCVpnAppState extends State<KCVpnApp> {
         body: IndexedStack(
           index: ongletActif,
           children: [
-            const AccueilScreen(),
+            AccueilScreen(),
             ForfaitsScreen(),
             const JournalPage(),
             ParametresScreen(
