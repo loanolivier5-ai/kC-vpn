@@ -3,6 +3,7 @@ import '../services/admin_api_service.dart';
 import '../services/admin_cache_service.dart';
 import '../theme/app_theme.dart';
 import 'utilisateurs_screen.dart';
+import 'rentabilite_screen.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
@@ -121,6 +122,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             ),
             const SizedBox(height: 20),
             SizedBox(width: double.infinity, child: ElevatedButton.icon(onPressed: _sync, icon: const Icon(Icons.sync), label: const Text('Synchroniser maintenant'))),
+            const SizedBox(height: 12),
+            Row(children: [
+              Expanded(child: OutlinedButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const UtilisateursScreen())), icon: const Icon(Icons.people_outline, size: 18), label: const Text('Tous les clients'))),
+              const SizedBox(width: 12),
+              Expanded(child: OutlinedButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RentabiliteScreen())), icon: const Icon(Icons.trending_up, size: 18), label: const Text('Rentabilite'))),
+            ]),
             const SizedBox(height: 8),
             Text('Hors ligne, les modifications partent dans une file et se synchronisent dès que les données reviennent.', style: TextStyle(color: KCColors.textMuted, fontSize: 12)),
           ],
