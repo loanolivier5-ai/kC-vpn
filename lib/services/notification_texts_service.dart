@@ -22,12 +22,12 @@ class TemplateNotif { String titre; String message; TemplateNotif(this.titre, th
 class NotificationTextsService {
   static const _prefixe = 'kc_notif_tpl_';
   static final Map<TypeNotifKC, TemplateNotif> _defauts = {
-    TypeNotifKC.connexion: TemplateNotif('KC-vpn', 'Connecte a KC-VPN, profite de ta connexion en toute securite.'),
-    TypeNotifKC.deconnexion: TemplateNotif('KC-vpn', 'Connexion coupee. Touche l appli pour te reconnecter.'),
-    TypeNotifKC.quotaBas: TemplateNotif('KC-vpn', 'Il te reste 50 Mo sur ton forfait, pense a le renouveler.'),
-    TypeNotifKC.quotaEpuise: TemplateNotif('KC-vpn', 'Ton forfait est termine. Active un nouveau forfait pour continuer.'),
-    TypeNotifKC.majDisponible: TemplateNotif('KC-vpn', 'Une mise a jour KC-VPN est disponible.'),
-    TypeNotifKC.infoPromo: TemplateNotif('KC-vpn', 'Une offre speciale est disponible en ce moment.'),
+    TypeNotifKC.connexion: TemplateNotif('KC-VPN', 'Connecte a KC-VPN, profite de ta connexion en toute securite.'),
+    TypeNotifKC.deconnexion: TemplateNotif('KC-VPN', 'Connexion coupee. Touche l appli pour te reconnecter.'),
+    TypeNotifKC.quotaBas: TemplateNotif('KC-VPN', 'Il te reste 50 Mo sur ton forfait, pense a le renouveler.'),
+    TypeNotifKC.quotaEpuise: TemplateNotif('KC-VPN', 'Ton forfait est termine. Active un nouveau forfait pour continuer.'),
+    TypeNotifKC.majDisponible: TemplateNotif('KC-VPN', 'Une mise a jour KC-VPN est disponible.'),
+    TypeNotifKC.infoPromo: TemplateNotif('KC-VPN', 'Une offre speciale est disponible en ce moment.'),
   };
   Future<Map<TypeNotifKC, TemplateNotif>> chargerTous() async {
     final prefs = await SharedPreferences.getInstance();

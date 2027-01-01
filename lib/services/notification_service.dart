@@ -2,7 +2,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'notification_texts_service.dart';
 
 class TextesNotifications {
-  String connexion = 'Connecte a KC-vpn, profite de ton forfait sans bug';
+  String connexion = 'Connecte a KC-VPN, profite de ton forfait sans bug';
   String seuil70 = 'Tu as deja utilise 70% de ton forfait, pense a le renouveler ou a passer a un volume superieur';
   String seuil90 = 'Attention, 90% de ton forfait est deja utilise';
   String expire = 'Ton forfait est epuise ou expire, renouvelle-le pour rester connecte';
@@ -24,7 +24,7 @@ class NotificationService {
     const details = NotificationDetails(
       android: AndroidNotificationDetails(
         'kc_vpn_quota',
-        'KC-vpn - Forfait',
+        'KC-VPN - Forfait',
         channelDescription: 'Alertes de connexion et de consommation du forfait',
         importance: Importance.high,
         priority: Priority.high,
@@ -64,7 +64,7 @@ class NotificationService {
       await _envoyer(t.titre, t.message, 3);
     } else if (pourcentUtilise >= 70 && !_paliersDejaNotifies.contains(70)) {
       _paliersDejaNotifies.add(70);
-      await _envoyer('KC-vpn', textes.seuil70, 2);
+      await _envoyer('KC-VPN', textes.seuil70, 2);
     }
   }
 

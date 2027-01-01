@@ -41,7 +41,7 @@ class _KCVpnAppState extends State<KCVpnApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'KC-vpn',
+      title: 'KC-VPN',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),

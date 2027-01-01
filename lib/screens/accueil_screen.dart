@@ -113,7 +113,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
   Widget build(BuildContext context) {
     final vpn = context.watch<VpnService>();
     return Scaffold(
-      appBar: AppBar(title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('KC-vpn\u26a1\U0001f511', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 20)), Text('Rapidite, Securite et Fluidite', style: TextStyle(fontFamily: 'Georgia', fontStyle: FontStyle.italic, fontSize: 11, color: KCColors.textMuted))])),
+      appBar: AppBar(title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('KC-VPN \u26a1', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 20)), Text('Rapidite, Securite et Fluidite', style: TextStyle(fontFamily: 'Georgia', fontStyle: FontStyle.italic, fontSize: 11, color: KCColors.textMuted))])),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
@@ -323,7 +323,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
 
   Future<void> _choisirBestSeller(Forfait f) async {
     final monCode = await _storage.read(key: 'kc_mon_code') ?? '';
-    final msg = Uri.encodeComponent('Bonjour KC-vpn, je veux commander le forfait ${f.nom} - 5 Go - 3 jours - 500 F. Mon code : $monCode');
+    final msg = Uri.encodeComponent('Bonjour KC-VPN, je veux commander le forfait ${f.nom} - 5 Go - 3 jours - 500 F. Mon code : $monCode');
     final uri = Uri.parse('https://wa.me/${AppConfig.whatsappNumero}?text=$msg');
     final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!ok && mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('WhatsApp non disponible. Numero : ${AppConfig.whatsappAffichage}')));

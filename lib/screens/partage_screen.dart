@@ -149,7 +149,7 @@ class _PartageScreenState extends State<PartageScreen> {
           const SizedBox(height: 16),
           OutlinedButton.icon(
             onPressed: (!partageActif || ipAppareil.isEmpty) ? null : () => launchUrl(
-              Uri.parse('https://wa.me/?text=${Uri.encodeComponent("Connecte-toi via mon partage KC-vpn : $ipAppareil:$portHttp")}'),
+              Uri.parse('https://wa.me/?text=${Uri.encodeComponent("Connecte-toi via mon partage KC-VPN : $ipAppareil:$portHttp")}'),
               mode: LaunchMode.externalApplication,
             ),
             icon: const Icon(Icons.share),

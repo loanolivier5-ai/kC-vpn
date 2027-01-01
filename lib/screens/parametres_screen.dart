@@ -180,7 +180,7 @@ class ParametresScreen extends StatelessWidget {
           ),
           const Divider(height: 1),
           ListTile(
-            title: const Text('Chaîne WhatsApp KC-vpn'),
+            title: const Text('Chaîne WhatsApp KC-VPN'),
             trailing: const Icon(Icons.open_in_new),
             onTap: () => launchUrl(
               Uri.parse('https://wa.me/237679682272'),
@@ -189,8 +189,8 @@ class ParametresScreen extends StatelessWidget {
           ),
           const Divider(height: 1),
           ListTile(
-            title: const Text('À propos KC-vpn'),
-            onTap: () => _ouvrirTexteLegal(context, 'À propos KC-vpn', 'KC-VPN est un service de connexion sécurisée par tunnel SSH, exploité au Cameroun. Commande via WhatsApp : +237 679682272.'),
+            title: const Text('À propos KC-VPN'),
+            onTap: () => _ouvrirTexteLegal(context, 'À propos KC-VPN', 'KC-VPN est un service de connexion sécurisée par tunnel SSH, exploité au Cameroun. Commande via WhatsApp : +237 679682272.'),
           ),
           const Divider(height: 1),
           ListTile(
