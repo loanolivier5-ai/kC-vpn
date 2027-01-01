@@ -95,9 +95,12 @@ class ForfaitsScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-                Text(prixTexte,
+                Column(crossAxisAlignment: CrossAxisAlignment.end, children: [Text(prixTexte,
                     style: const TextStyle(
                         fontWeight: FontWeight.w700, fontSize: 18, color: KCColors.green)),
+                const SizedBox(height: 8),
+                OutlinedButton(onPressed: () => _ouvrirWhatsApp(context, f), child: const Text('Choisir')),
+              ]),
               ],
             ),
           ),
