@@ -128,6 +128,5 @@ class _KCVpnUserAppState extends State<KCVpnUserApp> with WidgetsBindingObserver
         ),
       ),
     );
-  );
   }
 }
