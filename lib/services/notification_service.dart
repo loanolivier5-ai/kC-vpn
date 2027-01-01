@@ -1,21 +1,17 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'notification_texts_service.dart';
 
-/// Textes des notifications, modifiables depuis l'admin (chargés en
-/// pratique depuis le backend ; valeurs par défaut ci-dessous).
 class TextesNotifications {
-  String connexion = 'Connecté à KC-vpn, profite de ton forfait sans bug';
-  String seuil70 =
-      'Tu as déjà utilisé 70% de ton forfait, pense à le renouveler ou à passer à un volume supérieur';
-  String seuil90 = 'Attention, 90% de ton forfait est déjà utilisé';
-  String expire = 'Ton forfait est épuisé ou expiré, renouvelle-le pour rester connecté';
+  String connexion = 'Connecte a KC-vpn, profite de ton forfait sans bug';
+  String seuil70 = 'Tu as deja utilise 70% de ton forfait, pense a le renouveler ou a passer a un volume superieur';
+  String seuil90 = 'Attention, 90% de ton forfait est deja utilise';
+  String expire = 'Ton forfait est epuise ou expire, renouvelle-le pour rester connecte';
 }
 
 class NotificationService {
-  final FlutterLocalNotificationsPlugin _plugin =
-      FlutterLocalNotificationsPlugin();
+  final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
   final TextesNotifications textes = TextesNotifications();
-
-  // Pour ne déclencher chaque palier qu'une seule fois par cycle de forfait.
+  final _textesService = NotificationTextsService();
   final Set<int> _paliersDejaNotifies = {};
 
   Future<void> initialiser() async {
@@ -37,24 +33,40 @@ class NotificationService {
     await _plugin.show(idNotif, titre, corps, details);
   }
 
-  Future<void> notifierConnexion() =>
-      _envoyer('KC-vpn', textes.connexion, 1);
+  Future<void> notifierConnexion() async {
+    final t = await _textesService.charger(TypeNotifKC.connexion);
+    await _envoyer(t.titre, t.message, 1);
+  }
 
-  /// À appeler après chaque mise à jour de la consommation.
-  /// [pourcentUtilise] entre 0 et 100+.
+  Future<void> notifierDeconnexion() async {
+    final t = await _textesService.charger(TypeNotifKC.deconnexion);
+    await _envoyer(t.titre, t.message, 5);
+  }
+
+  Future<void> notifierMiseAJourDisponible() async {
+    final t = await _textesService.charger(TypeNotifKC.majDisponible);
+    await _envoyer(t.titre, t.message, 6);
+  }
+
+  Future<void> notifierInfoPromo() async {
+    final t = await _textesService.charger(TypeNotifKC.infoPromo);
+    await _envoyer(t.titre, t.message, 7);
+  }
+
   Future<void> verifierSeuils(double pourcentUtilise) async {
     if (pourcentUtilise >= 100 && !_paliersDejaNotifies.contains(100)) {
       _paliersDejaNotifies.add(100);
-      await _envoyer('KC-vpn', textes.expire, 4);
+      final t = await _textesService.charger(TypeNotifKC.quotaEpuise);
+      await _envoyer(t.titre, t.message, 4);
     } else if (pourcentUtilise >= 90 && !_paliersDejaNotifies.contains(90)) {
       _paliersDejaNotifies.add(90);
-      await _envoyer('KC-vpn', textes.seuil90, 3);
+      final t = await _textesService.charger(TypeNotifKC.quotaBas);
+      await _envoyer(t.titre, t.message, 3);
     } else if (pourcentUtilise >= 70 && !_paliersDejaNotifies.contains(70)) {
       _paliersDejaNotifies.add(70);
       await _envoyer('KC-vpn', textes.seuil70, 2);
     }
   }
 
-  /// À appeler à chaque renouvellement/achat de forfait.
   void reinitialiserPaliers() => _paliersDejaNotifies.clear();
 }

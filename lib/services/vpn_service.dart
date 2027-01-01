@@ -47,6 +47,7 @@ class VpnService extends ChangeNotifier {
   int octetsDownCumule = 0;
   int octetsUpCumule = 0;
   String _userCumul = 'defaut';
+  String _dateCumul = '';
 
   double vitesseDownKoS = 0;
   double vitesseUpKoS = 0;
@@ -73,8 +74,9 @@ class VpnService extends ChangeNotifier {
   double get debitUpReel => estConnecte ? vitesseUpKoS : 0;
 
   // Appelée plus tard par le pont natif quand la vraie mesure sera dispo
-  Future<void> _chargerCumul() async { try { final pr = await SharedPreferences.getInstance(); octetsDownCumule = pr.getInt('kc_cumul_down_$_userCumul') ?? 0; octetsUpCumule = pr.getInt('kc_cumul_up_$_userCumul') ?? 0; } catch (_) {} }
-  Future<void> _sauverCumul() async { try { final pr = await SharedPreferences.getInstance(); await pr.setInt('kc_cumul_down_$_userCumul', octetsDownCumule); await pr.setInt('kc_cumul_up_$_userCumul', octetsUpCumule); } catch (_) {} }
+  Future<void> _chargerCumul() async { try { final pr = await SharedPreferences.getInstance(); final auj = DateTime.now().toIso8601String().substring(0,10); final dateSauvee = pr.getString('kc_cumul_date_$_userCumul') ?? ''; if (dateSauvee == auj) { octetsDownAujourdhui = pr.getInt('kc_cumul_down_auj_$_userCumul') ?? 0; octetsUpAujourdhui = pr.getInt('kc_cumul_up_auj_$_userCumul') ?? 0; } else { octetsDownAujourdhui = 0; octetsUpAujourdhui = 0; } octetsDownCumule = pr.getInt('kc_cumul_down_$_userCumul') ?? 0; octetsUpCumule = pr.getInt('kc_cumul_up_$_userCumul') ?? 0; _dateCumul = auj; } catch (_) {} }
+  Future<void> definirIdentite(String code) async { _userCumul = code; await _chargerCumul(); }
+  Future<void> _sauverCumul() async { try { final pr = await SharedPreferences.getInstance(); final auj = DateTime.now().toIso8601String().substring(0,10); await pr.setString('kc_cumul_date_$_userCumul', auj); await pr.setInt('kc_cumul_down_auj_$_userCumul', octetsDownAujourdhui); await pr.setInt('kc_cumul_up_auj_$_userCumul', octetsUpAujourdhui); await pr.setInt('kc_cumul_down_$_userCumul', octetsDownCumule); await pr.setInt('kc_cumul_up_$_userCumul', octetsUpCumule); } catch (_) {} }
   void mettreAJourCompteurs(int deltaDown, int deltaUp) {
     if (!estConnecte) return;
     octetsDownAujourdhui += deltaDown; octetsDownCumule += deltaDown;

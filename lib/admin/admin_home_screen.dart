@@ -4,6 +4,7 @@ import 'utilisateurs_screen.dart';
 import 'admin_dashboard_screen.dart';
 import 'rentabilite_screen.dart';
 import 'configuration_serveur_screen.dart';
+import 'notifications_screen.dart';
 
 /// Ouvre directement sur le Tableau de bord : c'est ce qui demande
 /// une action qui doit se voir en premier. Les autres écrans restent
@@ -22,6 +23,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     UtilisateursScreen(),
     RentabiliteScreen(),
     ConfigurationServeurScreen(),
+    NotificationsScreen(),
   ];
 
   @override
@@ -36,6 +38,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           NavigationDestination(icon: Icon(Icons.people_outline), label: 'Clients'),
           NavigationDestination(icon: Icon(Icons.bar_chart_outlined), label: 'Rentabilité'),
           NavigationDestination(icon: Icon(Icons.dns_outlined), label: 'Réglages'),
+          NavigationDestination(icon: Icon(Icons.notifications_outlined), label: 'Notifs'),
         ],
       ),
     );
