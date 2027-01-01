@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'config_service.dart';
 
 enum TypeErreurAdmin { reseau, identifiants, reponseInvalide, serveur, config }
@@ -53,10 +54,22 @@ class UtilisateurShahan {
 }
 
 class AdminApiService {
-  final ConfigService _configService = ConfigService();
-  String? _cookieSession;
-
-  Future<Uri> _uri(String act) async {
+  final ConfigService _configService = ConfigService();    static String? _cookieSession;
+    static const _secure = FlutterSecureStorage();
+    static const _cleCookie = 'kc_admin_cookie';
+    static const _cleEmail = 'kc_admin_email';
+    static const _clePass = 'kc_admin_pass';
+    Future<Map<String,String>> _entetes() async {
+      _cookieSession ??= await _secure.read(key: _cleCookie);
+      return _cookieSession != null ? {'cookie': _cookieSession!} : {};
+    }
+    Future<bool> _reloginSilencieux() async {
+      final email = await _secure.read(key: _cleEmail);
+      final pass = await _secure.read(key: _clePass);
+      if (email == null || pass == null || email.isEmpty || pass.isEmpty) return false;
+      try { return await login(email, pass); } catch (_) { return false; }
+    }
+Future<Uri> _uri(String act) async {
     final base = await _configService.getApiAdminUrl();
     if (base.contains('TON-IP-DU-VPS') || base.contains('TON_IP') || base.isEmpty) {
       throw ErreurAdminApi(type: TypeErreurAdmin.config, message: 'URL Admin non configuree : il reste TON-IP-DU-VPS dans Configuration Serveur. Mets 77.216.224.147 et Sauvegarder.', url: base);
@@ -64,14 +77,14 @@ class AdminApiService {
     return Uri.parse('$base?act=$act');
   }
 
-  Map<String, String> get _entetes => _cookieSession != null ? {'cookie': _cookieSession!} : {};
 
-  void _memoriserCookie(http.Response reponse) {
-    final setCookie = reponse.headers['set-cookie'];
-    if (setCookie != null) _cookieSession = setCookie.split(';').first;
-  }
-
-  Map<String, dynamic> _decoder(http.Response r, String url) {
+  Future<void> _memoriserCookie(http.Response reponse) async {
+      final setCookie = reponse.headers['set-cookie'];
+      if (setCookie == null) return;
+      _cookieSession = setCookie.split(';').first;
+      await _secure.write(key: _cleCookie, value: _cookieSession!);
+    }
+    Map<String, dynamic> _decoder(http.Response r, String url) {
     try {
       final d = jsonDecode(r.body);
       if (d is Map<String, dynamic>) return d;
@@ -98,11 +111,11 @@ class AdminApiService {
   Future<bool> login(String email, String password) async {
     try {
       final uri = await _uri('login');
-      final reponse = await http.post(uri, headers: _entetes, body: {'email': email, 'password': password}).timeout(const Duration(seconds: 15));
-      _memoriserCookie(reponse);
+      final reponse = await http.post(uri, headers: await _entetes(), body: {'email': email, 'password': password}).timeout(const Duration(seconds: 15));
+      await _memoriserCookie(reponse);
       if (reponse.statusCode != 200) throw ErreurAdminApi(type: TypeErreurAdmin.serveur, message: 'Serveur a repondu HTTP ${reponse.statusCode}.', url: uri.toString(), codeHttp: reponse.statusCode, corpsBrut: reponse.body);
-      final data = _decoder(reponse, uri.toString());
-      if (data['ok'] == true) return true;
+      var data = _decoder(reponse, uri.toString());
+      if (data['ok'] == true) { await _secure.write(key: _cleEmail, value: email); await _secure.write(key: _clePass, value: password); return true; }
       throw ErreurAdminApi(type: TypeErreurAdmin.identifiants, message: 'Email ou mot de passe incorrect. Serveur : ${data['message'] ?? data['error'] ?? 'login refuse'}', url: uri.toString(), codeHttp: reponse.statusCode, corpsBrut: reponse.body);
     } on ErreurAdminApi { rethrow; }
     on SocketException { throw ErreurAdminApi(type: TypeErreurAdmin.reseau, message: 'Impossible de joindre le serveur. Verifie Internet + HTTP en clair autorise pour 77.216.224.147.'); }
@@ -111,16 +124,16 @@ class AdminApiService {
   }
 
   Future<void> logout() async {
-    try { await http.post(await _uri('logout'), headers: _entetes); } catch (_) {}
-    _cookieSession = null;
+    try { await http.post(await _uri('logout'), headers: await _entetes()); } catch (_) {}
+    _cookieSession = null; await _secure.delete(key: _cleCookie); await _secure.delete(key: _clePass);
   }
 
   Future<List<UtilisateurShahan>> list() async {
     try {
       final uri = await _uri('list');
-      final reponse = await http.get(uri, headers: _entetes).timeout(const Duration(seconds: 15));
-      final data = _decoder(reponse, uri.toString());
-      if (data['ok'] == false) throw ErreurAdminApi(type: TypeErreurAdmin.identifiants, message: 'Session admin expiree, reconnecte-toi en admin (email + mot de passe).', url: uri.toString());
+      var reponse = await http.get(uri, headers: await _entetes()).timeout(const Duration(seconds: 15));
+      var data = _decoder(reponse, uri.toString());
+      if (data['ok'] == false) { if (await _reloginSilencieux()) { reponse = await http.get(uri, headers: await _entetes()).timeout(const Duration(seconds: 15)); data = _decoder(reponse, uri.toString()); } if (data['ok'] == false) throw ErreurAdminApi(type: TypeErreurAdmin.identifiants, message: 'Session admin expiree, reconnecte-toi en admin (email + mot de passe).', url: uri.toString());
       final brut = data['users'];
       if (brut == null) throw ErreurAdminApi(type: TypeErreurAdmin.serveur, message: 'Serveur sans liste users (reponse: ${data.keys.join(',')}).', url: uri.toString());
       if (brut is! List) throw ErreurAdminApi(type: TypeErreurAdmin.serveur, message: 'Serveur a renvoye users non-liste.', url: uri.toString());
@@ -131,7 +144,7 @@ class AdminApiService {
 
   Future<Map<String,dynamic>> creerAvecCode({required String username, required String password, required double traffic, required int multiuser, required int days, String payloadHost='yamo.mtn.cm:80', String payloadTemplate=''}) async {
     final uri = await _uri('create');
-    final reponse = await http.post(uri, headers: _entetes, body: {'username': username, 'password': password, 'traffic': traffic.toString(), 'multiuser': multiuser.toString(), 'days': days.toString(), 'payload_host': payloadHost, 'payload_template': payloadTemplate}).timeout(const Duration(seconds: 15));
+    final reponse = await http.post(uri, headers: await _entetes(), body: {'username': username, 'password': password, 'traffic': traffic.toString(), 'multiuser': multiuser.toString(), 'days': days.toString(), 'payload_host': payloadHost, 'payload_template': payloadTemplate}).timeout(const Duration(seconds: 15));
     final data = _decoder(reponse, uri.toString());
     if (data['ok'] != true) throw ErreurAdminApi(type: TypeErreurAdmin.serveur, message: 'Creation refusee : ${data['message'] ?? data['error'] ?? 'inconnue'}');
     return {'id': UtilisateurShahan._toInt(data['id']), 'code': data['code'] as String? ?? '', 'username': data['username'] as String? ?? ''};
@@ -140,12 +153,12 @@ class AdminApiService {
     final r = await creerAvecCode(username: username, password: password, traffic: traffic, multiuser: multiuser, days: days, payloadHost: payloadHost, payloadTemplate: payloadTemplate);
     return r['id'] as int;
   }
-  Future<void> supprimer(int id) async { final uri = await _uri('delete'); final reponse = await http.post(uri, headers: _entetes, body: {'id': id.toString()}); final data = _decoder(reponse, uri.toString()); if (data['ok'] != true) throw ErreurAdminApi(type: TypeErreurAdmin.serveur, message: 'Suppression refusee', url: uri.toString(), codeHttp: reponse.statusCode, corpsBrut: reponse.body); }
-  Future<void> revoquer(int id) async { await http.post(await _uri('revoke'), headers: _entetes, body: {'id': id.toString()}); }
-  Future<void> derevoquer(int id) async { await http.post(await _uri('unrevoke'), headers: _entetes, body: {'id': id.toString()}); }
-  Future<void> modifierPayloadTemplate(int id, String payloadTemplate) async { final uri = await _uri('update_payload_template'); final reponse = await http.post(uri, headers: _entetes, body: {'id': id.toString(), 'payload_template': payloadTemplate}); final data = _decoder(reponse, uri.toString()); if (data['ok'] != true) throw ErreurAdminApi(type: TypeErreurAdmin.serveur, message: 'Modification refusee', url: uri.toString(), codeHttp: reponse.statusCode, corpsBrut: reponse.body); }
-  Future<void> modifierMultiuser(int id, int multiuser) async { final uri = await _uri('update_multiuser'); final reponse = await http.post(uri, headers: _entetes, body: {'id': id.toString(), 'multiuser': multiuser.toString()}); final data = _decoder(reponse, uri.toString()); if (data['ok'] != true) throw ErreurAdminApi(type: TypeErreurAdmin.serveur, message: 'Modification multiuser refusee (endpoint update_multiuser manquant cote serveur ?)', url: uri.toString(), codeHttp: reponse.statusCode, corpsBrut: reponse.body); }
-  Future<void> modifierTraffic(int id, double traffic) async { final uri = await _uri('update_traffic'); final reponse = await http.post(uri, headers: _entetes, body: {'id': id.toString(), 'traffic': traffic.toString()}); final data = _decoder(reponse, uri.toString()); if (data['ok'] != true) throw ErreurAdminApi(type: TypeErreurAdmin.serveur, message: 'Modification traffic refusee', url: uri.toString(), codeHttp: reponse.statusCode, corpsBrut: reponse.body); }
-  Future<void> modifierDays(int id, int days) async { final uri = await _uri('update_days'); final reponse = await http.post(uri, headers: _entetes, body: {'id': id.toString(), 'days': days.toString()}); final data = _decoder(reponse, uri.toString()); if (data['ok'] != true) throw ErreurAdminApi(type: TypeErreurAdmin.serveur, message: 'Modification jours refusee', url: uri.toString(), codeHttp: reponse.statusCode, corpsBrut: reponse.body); }
-  Future<void> modifierPayloadHost(int id, String payloadHost) async { final uri = await _uri('update_payload'); final reponse = await http.post(uri, headers: _entetes, body: {'id': id.toString(), 'payload_host': payloadHost}); final data = _decoder(reponse, uri.toString()); if (data['ok'] != true) throw ErreurAdminApi(type: TypeErreurAdmin.serveur, message: 'Modification refusee', url: uri.toString(), codeHttp: reponse.statusCode, corpsBrut: reponse.body); }
+  Future<void> supprimer(int id) async { final uri = await _uri('delete'); final reponse = await http.post(uri, headers: await _entetes(), body: {'id': id.toString()}); final data = _decoder(reponse, uri.toString()); if (data['ok'] != true) throw ErreurAdminApi(type: TypeErreurAdmin.serveur, message: 'Suppression refusee', url: uri.toString(), codeHttp: reponse.statusCode, corpsBrut: reponse.body); }
+  Future<void> revoquer(int id) async { await http.post(await _uri('revoke'), headers: await _entetes(), body: {'id': id.toString()}); }
+  Future<void> derevoquer(int id) async { await http.post(await _uri('unrevoke'), headers: await _entetes(), body: {'id': id.toString()}); }
+  Future<void> modifierPayloadTemplate(int id, String payloadTemplate) async { final uri = await _uri('update_payload_template'); final reponse = await http.post(uri, headers: await _entetes(), body: {'id': id.toString(), 'payload_template': payloadTemplate}); final data = _decoder(reponse, uri.toString()); if (data['ok'] != true) throw ErreurAdminApi(type: TypeErreurAdmin.serveur, message: 'Modification refusee', url: uri.toString(), codeHttp: reponse.statusCode, corpsBrut: reponse.body); }
+  Future<void> modifierMultiuser(int id, int multiuser) async { final uri = await _uri('update_multiuser'); final reponse = await http.post(uri, headers: await _entetes(), body: {'id': id.toString(), 'multiuser': multiuser.toString()}); final data = _decoder(reponse, uri.toString()); if (data['ok'] != true) throw ErreurAdminApi(type: TypeErreurAdmin.serveur, message: 'Modification multiuser refusee (endpoint update_multiuser manquant cote serveur ?)', url: uri.toString(), codeHttp: reponse.statusCode, corpsBrut: reponse.body); }
+  Future<void> modifierTraffic(int id, double traffic) async { final uri = await _uri('update_traffic'); final reponse = await http.post(uri, headers: await _entetes(), body: {'id': id.toString(), 'traffic': traffic.toString()}); final data = _decoder(reponse, uri.toString()); if (data['ok'] != true) throw ErreurAdminApi(type: TypeErreurAdmin.serveur, message: 'Modification traffic refusee', url: uri.toString(), codeHttp: reponse.statusCode, corpsBrut: reponse.body); }
+  Future<void> modifierDays(int id, int days) async { final uri = await _uri('update_days'); final reponse = await http.post(uri, headers: await _entetes(), body: {'id': id.toString(), 'days': days.toString()}); final data = _decoder(reponse, uri.toString()); if (data['ok'] != true) throw ErreurAdminApi(type: TypeErreurAdmin.serveur, message: 'Modification jours refusee', url: uri.toString(), codeHttp: reponse.statusCode, corpsBrut: reponse.body); }
+  Future<void> modifierPayloadHost(int id, String payloadHost) async { final uri = await _uri('update_payload'); final reponse = await http.post(uri, headers: await _entetes(), body: {'id': id.toString(), 'payload_host': payloadHost}); final data = _decoder(reponse, uri.toString()); if (data['ok'] != true) throw ErreurAdminApi(type: TypeErreurAdmin.serveur, message: 'Modification refusee', url: uri.toString(), codeHttp: reponse.statusCode, corpsBrut: reponse.body); }
 }
