@@ -26,7 +26,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
   String? _erreur;
   CompteSsh? _compte;
   bool _gratuitActif = false;
-  DateTime _gratuitExpire = DateTime.now().add(const Duration(days: 13));
+  DateTime _gratuitExpire = DateTime.now().add(const Duration(days: AppConfig.gratuitDureeJours));
 
   @override
   void initState() {
@@ -54,10 +54,10 @@ class _AccueilScreenState extends State<AccueilScreen> {
     setState(() { _chargementLogin = true; _erreur = null; });
     try {
       CompteSsh? compte = _compte;
-      if (compte == null) { try { compte = await _clientApi.loginParCode(code: 'KC-GRATUIT'); } catch (_) {} }
-      if (compte == null) { setState(() => _erreur = 'Compte gratuit MTN pas encore cree. Admin: creer code ${AppConfig.codeGratuit} (${AppConfig.gratuitQuotaMoParJour.toStringAsFixed(0)} Mo/jour, ${AppConfig.gratuitDureeJours} jours).'); return; }
+      if (compte == null) { try { compte = await _clientApi.loginParCode(code: AppConfig.codeGratuit); } catch (_) {} }
+      if (compte == null) { setState(() => _erreur = 'Essai indisponible pour le moment. Admin: cree UNE FOIS le code ${AppConfig.codeGratuit} dans Admin > Clients, puis reessaie.'); return; }
       final pr = await SharedPreferences.getInstance();
-      if (!_gratuitActif || _gratuitExpire.isBefore(DateTime.now())) { _gratuitExpire = DateTime.now().add(const Duration(days: 13)); await pr.setString('kc_gratuit_expire', _gratuitExpire.toIso8601String()); }
+      if (!_gratuitActif || _gratuitExpire.isBefore(DateTime.now())) { _gratuitExpire = DateTime.now().add(const Duration(days: AppConfig.gratuitDureeJours)); await pr.setString('kc_gratuit_expire', _gratuitExpire.toIso8601String()); }
       await pr.setBool('kc_gratuit_actif', true);
       setState(() { _compte = compte; _gratuitActif = true; _codeConnu = true; });
       await vpn.connecter(IdentifiantsSsh(host: compte.sshHost, port: compte.sshPort, username: compte.sshUsername, password: compte.sshPassword, payloadHost: compte.payloadHost, payloadTemplate: compte.payloadTemplate));

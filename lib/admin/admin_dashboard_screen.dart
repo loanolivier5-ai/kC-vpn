@@ -64,7 +64,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            if (_erreur != null) ...[
+            if (_erreur != null) ...[ Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Session admin expiree. Va dans Clients pour te reconnecter, puis reviens ici.', style: const TextStyle(color: KCColors.warning)), const SizedBox(height: 10), ElevatedButton(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const UtilisateursScreen())), child: const Text('Se reconnecter en Admin'))]))), const SizedBox(height: 16), ],
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(14),
@@ -102,7 +102,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   Row(children: [
                     Icon(Icons.sync, size: 18, color: _chargement ? KCColors.textMuted : KCColors.green),
                     const SizedBox(width: 8),
-                    Text(_chargement ? 'Synchro…' : 'Synchro OK', style: const TextStyle(fontWeight: FontWeight.w600)),
+                    Text(_chargement ? 'Synchro…' : (_erreur != null ? 'Synchro echouee - reconnecte-toi' : 'Synchro OK')), style: const TextStyle(fontWeight: FontWeight.w600)),
                   ]),
                   Text(_syncInfo, style: const TextStyle(color: KCColors.textMuted, fontSize: 12)),
                 ]),
