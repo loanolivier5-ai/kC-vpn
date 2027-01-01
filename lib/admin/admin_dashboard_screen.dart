@@ -54,7 +54,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   Widget build(BuildContext context) {
     final actifs = _users.where((u) => u.enable).length;
     final expires = _users.where((u) => u.days <= 3).toList();
-    final totalTraffic = _users.fold<int>(0, (s, u) => s + u.traffic);
+    final totalTraffic = _users.fold<double>(0, (s, u) => s + u.traffic);
     return Scaffold(
       appBar: AppBar(title: const Text('Dashboard - Admin'), actions: [
         IconButton(icon: const Icon(Icons.sync), onPressed: _sync, tooltip: 'Sync maintenant'),
@@ -64,13 +64,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            if (_erreur != null) ...[ Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Session admin expiree. Va dans Clients pour te reconnecter, puis reviens ici.', style: const TextStyle(color: KCColors.warning)), const SizedBox(height: 10), ElevatedButton(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const UtilisateursScreen())), child: const Text('Se reconnecter en Admin'))]))), const SizedBox(height: 16), ],
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Text(_erreur!, style: const TextStyle(color: KCColors.warning)),
-                ),
-              ),
+            if (_erreur != null) ...[
+              Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Session admin expiree. Va dans Clients pour te reconnecter, puis reviens ici.', style: const TextStyle(color: KCColors.warning)),
+                Text(_erreur!, style: const TextStyle(color: KCColors.warning)),
+                const SizedBox(height: 10),
+                ElevatedButton(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const UtilisateursScreen())), child: const Text('Se reconnecter en Admin')),
+              ]))),
               const SizedBox(height: 16),
             ],
             // Ce qui demande une action passe en premier.
@@ -92,7 +92,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             Row(children: [
               Expanded(child: _carteChiffre('Clients actifs', '$actifs', Icons.people_outline)),
               const SizedBox(width: 12),
-              Expanded(child: _carteChiffre('Trafic total', '$totalTraffic Go', Icons.cloud_outlined)),
+              Expanded(child: _carteChiffre('Trafic total', '${totalTraffic % 1 == 0 ? totalTraffic.toInt() : totalTraffic} Go', Icons.cloud_outlined)),
             ]),
             const SizedBox(height: 12),
             Card(
@@ -102,7 +102,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   Row(children: [
                     Icon(Icons.sync, size: 18, color: _chargement ? KCColors.textMuted : KCColors.green),
                     const SizedBox(width: 8),
-                    Text(_chargement ? 'Synchro…' : (_erreur != null ? 'Synchro echouee - reconnecte-toi' : 'Synchro OK')), style: const TextStyle(fontWeight: FontWeight.w600)),
+                    Text(_chargement ? 'Synchro…' : (_erreur != null ? 'Synchro echouee - reconnecte-toi' : 'Synchro OK'), style: const TextStyle(fontWeight: FontWeight.w600)),
                   ]),
                   Text(_syncInfo, style: const TextStyle(color: KCColors.textMuted, fontSize: 12)),
                 ]),

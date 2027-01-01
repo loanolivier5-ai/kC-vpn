@@ -63,7 +63,7 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
     if (file.isEmpty) return;
     final restants = [];
     for (final item in file) {
-      try { await _api.creerAvecCode(username: item['username'], password: item['password'], traffic: item['traffic'], multiuser: item['multiuser'], days: item['days'], payloadHost: item['payloadHost'], payloadTemplate: item['payloadTemplate']); }
+      try { await _api.creerAvecCode(username: item['username'], password: item['password'], traffic: (item['traffic'] as num).toDouble(), multiuser: item['multiuser'], days: item['days'], payloadHost: item['payloadHost'], payloadTemplate: item['payloadTemplate']); }
       catch (_) { restants.add(item); }
     }
     await prefs.setString('kc_file_creation', jsonEncode(restants));
@@ -188,7 +188,7 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
       final resCree = await _api.creerAvecCode(
         username: usernameCtrl.text.trim(),
         password: passwordCtrl.text,
-        traffic: forfaitChoisi.volumeGo.toInt(),
+        traffic: forfaitChoisi.volumeGo,
         multiuser: _multiuserCreation,
         days: forfaitChoisi.dureeJours,
         payloadHost: payloadCtrl.text.trim().isEmpty ? 'yamo.mtn.cm:80' : payloadCtrl.text.trim(),
@@ -206,7 +206,7 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
         ),
       );
     } catch (e) {
-      await _creerHorsLigne({'username': usernameCtrl.text.trim(), 'password': passwordCtrl.text, 'traffic': forfaitChoisi.volumeGo.toInt(), 'multiuser': _multiuserCreation, 'days': forfaitChoisi.dureeJours, 'payloadHost': payloadCtrl.text.trim().isEmpty ? 'yamo.mtn.cm:80' : payloadCtrl.text.trim(), 'payloadTemplate': payloadTemplateCtrl.text.trim()}); if (mounted) await showDialog(context: context, builder: (c) => AlertDialog(title: const Text('Enregistre hors-ligne'), content: Text('Sans data. Compte en file, sync auto si data revient.'), actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('OK'))]));
+      await _creerHorsLigne({'username': usernameCtrl.text.trim(), 'password': passwordCtrl.text, 'traffic': forfaitChoisi.volumeGo, 'multiuser': _multiuserCreation, 'days': forfaitChoisi.dureeJours, 'payloadHost': payloadCtrl.text.trim().isEmpty ? 'yamo.mtn.cm:80' : payloadCtrl.text.trim(), 'payloadTemplate': payloadTemplateCtrl.text.trim()}); if (mounted) await showDialog(context: context, builder: (c) => AlertDialog(title: const Text('Enregistre hors-ligne'), content: Text('Sans data. Compte en file, sync auto si data revient.'), actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('OK'))]));
     } finally {
       setState(() => _chargement = false);
     }
@@ -379,7 +379,7 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
                   if (ctrlTpl.text.trim().isNotEmpty) await _api.modifierPayloadTemplate(u.id, ctrlTpl.text.trim());
                   final m = int.tryParse(ctrlMulti.text.trim());
                   if (m != null && m != u.multiuser) await _api.modifierMultiuser(u.id, m);
-                  final tr = int.tryParse(ctrlTraffic.text.trim());
+                  final tr = double.tryParse(ctrlTraffic.text.trim().replaceAll(',', '.'));
                   if (tr != null && tr != u.traffic) await _api.modifierTraffic(u.id, tr);
                   final dj = int.tryParse(ctrlDays.text.trim());
                   if (dj != null && dj != u.days) await _api.modifierDays(u.id, dj);

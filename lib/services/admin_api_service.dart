@@ -28,7 +28,7 @@ class DiagnosticConnexion {
 class UtilisateurShahan {
   final int id;
   final String username;
-  final int traffic;
+  final double traffic;
   final int multiuser;
   final int days;
   final bool enable;
@@ -37,10 +37,11 @@ class UtilisateurShahan {
   final String payloadTemplate;
   UtilisateurShahan({required this.id, required this.username, required this.traffic, required this.multiuser, required this.days, required this.enable, this.code='', this.payloadHost='yamo.mtn.cm:80', this.payloadTemplate=''});
   static int _toInt(dynamic v) { if (v is num) return v.toInt(); if (v is String) return int.tryParse(v) ?? 0; return 0; }
+  static double _toDouble(dynamic v) { if (v is num) return v.toDouble(); if (v is String) return double.tryParse(v.replaceAll(',', '.')) ?? 0; return 0; }
   factory UtilisateurShahan.fromJson(Map<String, dynamic> j) => UtilisateurShahan(
         id: _toInt(j['id']),
         username: (j['username'] as String?) ?? 'sans-nom',
-        traffic: _toInt(j['traffic']),
+        traffic: _toDouble(j['traffic']),
         multiuser: _toInt(j['multiuser']) == 0 ? 1 : _toInt(j['multiuser']),
         days: _toInt(j['days']),
         enable: j['enable'] == true || j['enable'] == 'true',
@@ -128,14 +129,14 @@ class AdminApiService {
     catch (e) { throw ErreurAdminApi(type: TypeErreurAdmin.reseau, message: 'Liste impossible : $e'); }
   }
 
-  Future<Map<String,dynamic>> creerAvecCode({required String username, required String password, required int traffic, required int multiuser, required int days, String payloadHost='yamo.mtn.cm:80', String payloadTemplate=''}) async {
+  Future<Map<String,dynamic>> creerAvecCode({required String username, required String password, required double traffic, required int multiuser, required int days, String payloadHost='yamo.mtn.cm:80', String payloadTemplate=''}) async {
     final uri = await _uri('create');
     final reponse = await http.post(uri, headers: _entetes, body: {'username': username, 'password': password, 'traffic': traffic.toString(), 'multiuser': multiuser.toString(), 'days': days.toString(), 'payload_host': payloadHost, 'payload_template': payloadTemplate}).timeout(const Duration(seconds: 15));
     final data = _decoder(reponse, uri.toString());
     if (data['ok'] != true) throw ErreurAdminApi(type: TypeErreurAdmin.serveur, message: 'Creation refusee : ${data['message'] ?? data['error'] ?? 'inconnue'}');
     return {'id': UtilisateurShahan._toInt(data['id']), 'code': data['code'] as String? ?? '', 'username': data['username'] as String? ?? ''};
   }
-  Future<int> creer({required String username, required String password, required int traffic, required int multiuser, required int days, String payloadHost='yamo.mtn.cm:80', String payloadTemplate=''}) async {
+  Future<int> creer({required String username, required String password, required double traffic, required int multiuser, required int days, String payloadHost='yamo.mtn.cm:80', String payloadTemplate=''}) async {
     final r = await creerAvecCode(username: username, password: password, traffic: traffic, multiuser: multiuser, days: days, payloadHost: payloadHost, payloadTemplate: payloadTemplate);
     return r['id'] as int;
   }
@@ -144,7 +145,7 @@ class AdminApiService {
   Future<void> derevoquer(int id) async { await http.post(await _uri('unrevoke'), headers: _entetes, body: {'id': id.toString()}); }
   Future<void> modifierPayloadTemplate(int id, String payloadTemplate) async { final uri = await _uri('update_payload_template'); final reponse = await http.post(uri, headers: _entetes, body: {'id': id.toString(), 'payload_template': payloadTemplate}); final data = _decoder(reponse, uri.toString()); if (data['ok'] != true) throw ErreurAdminApi(type: TypeErreurAdmin.serveur, message: 'Modification refusee', url: uri.toString(), codeHttp: reponse.statusCode, corpsBrut: reponse.body); }
   Future<void> modifierMultiuser(int id, int multiuser) async { final uri = await _uri('update_multiuser'); final reponse = await http.post(uri, headers: _entetes, body: {'id': id.toString(), 'multiuser': multiuser.toString()}); final data = _decoder(reponse, uri.toString()); if (data['ok'] != true) throw ErreurAdminApi(type: TypeErreurAdmin.serveur, message: 'Modification multiuser refusee (endpoint update_multiuser manquant cote serveur ?)', url: uri.toString(), codeHttp: reponse.statusCode, corpsBrut: reponse.body); }
-  Future<void> modifierTraffic(int id, int traffic) async { final uri = await _uri('update_traffic'); final reponse = await http.post(uri, headers: _entetes, body: {'id': id.toString(), 'traffic': traffic.toString()}); final data = _decoder(reponse, uri.toString()); if (data['ok'] != true) throw ErreurAdminApi(type: TypeErreurAdmin.serveur, message: 'Modification traffic refusee', url: uri.toString(), codeHttp: reponse.statusCode, corpsBrut: reponse.body); }
+  Future<void> modifierTraffic(int id, double traffic) async { final uri = await _uri('update_traffic'); final reponse = await http.post(uri, headers: _entetes, body: {'id': id.toString(), 'traffic': traffic.toString()}); final data = _decoder(reponse, uri.toString()); if (data['ok'] != true) throw ErreurAdminApi(type: TypeErreurAdmin.serveur, message: 'Modification traffic refusee', url: uri.toString(), codeHttp: reponse.statusCode, corpsBrut: reponse.body); }
   Future<void> modifierDays(int id, int days) async { final uri = await _uri('update_days'); final reponse = await http.post(uri, headers: _entetes, body: {'id': id.toString(), 'days': days.toString()}); final data = _decoder(reponse, uri.toString()); if (data['ok'] != true) throw ErreurAdminApi(type: TypeErreurAdmin.serveur, message: 'Modification jours refusee', url: uri.toString(), codeHttp: reponse.statusCode, corpsBrut: reponse.body); }
   Future<void> modifierPayloadHost(int id, String payloadHost) async { final uri = await _uri('update_payload'); final reponse = await http.post(uri, headers: _entetes, body: {'id': id.toString(), 'payload_host': payloadHost}); final data = _decoder(reponse, uri.toString()); if (data['ok'] != true) throw ErreurAdminApi(type: TypeErreurAdmin.serveur, message: 'Modification refusee', url: uri.toString(), codeHttp: reponse.statusCode, corpsBrut: reponse.body); }
 }
