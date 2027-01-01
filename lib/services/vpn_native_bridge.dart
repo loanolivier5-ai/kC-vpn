@@ -15,6 +15,9 @@ class VpnNativeBridge {
     return ok ?? false;
   }
 
+  Future<String> journal() async =>
+      await _canal.invokeMethod<String>('journal') ?? '';
+
   Future<void> arreter() async {
     await _canal.invokeMethod('arreterVpn');
   }

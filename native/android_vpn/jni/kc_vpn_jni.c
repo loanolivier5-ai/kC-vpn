@@ -26,6 +26,11 @@ typedef struct {
     int fd;
 } DonneesThread;
 
+/* Empeche Android d'executer le JNI_OnLoad de libhev */
+JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
+    return JNI_VERSION_1_6;
+}
+
 static void *fil_tunnel(void *arg) {
     DonneesThread *d = (DonneesThread *) arg;
     hev_socks5_tunnel_main_from_file(d->chemin_config, d->fd);

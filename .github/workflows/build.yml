@@ -56,18 +56,20 @@ jobs:
           PY
       - name: Integrer VPN natif (Kotlin + NDK + hev-socks5-tunnel)
         run: |
+          set -euo pipefail
           mkdir -p android/app/src/main/kotlin/com/kcvpn/app/kc_vpn
           find android/app/src/main -name "MainActivity.kt" -delete
           mkdir -p android/app/src/main/kotlin/com/kcvpn/app
           cp native/android_vpn/MainActivity.kt native/android_vpn/KcVpnService.kt native/android_vpn/TProxyBridge.kt android/app/src/main/kotlin/com/kcvpn/app/kc_vpn/
           python3 -c "import pathlib; m=pathlib.Path('android/app/src/main/AndroidManifest.xml'); mt=m.read_text(); mt=mt.replace('</application>', '  <service android:name=\".KcVpnService\" android:permission=\"android.permission.BIND_VPN_SERVICE\" android:exported=\"false\" android:foregroundServiceType=\"dataSync|specialUse\"><intent-filter><action android:name=\"android.net.VpnService\" /></intent-filter></service>\n</application>', 1) if 'KcVpnService' not in mt else mt; m.write_text(mt); print('manifest OK')"
+          sed -i 's|<application|<uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />\n    <application|' android/app/src/main/AndroidManifest.xml
           if [ ! -d native/android_vpn/jni/hev-socks5-tunnel ]; then git clone --recursive https://github.com/heiher/hev-socks5-tunnel native/android_vpn/jni/hev-socks5-tunnel; fi
           echo "y" | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;27.0.12077973" || true
           export ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.0.12077973
           export PATH=$ANDROID_NDK_HOME:$PATH
-          cd native/android_vpn/jni && $ANDROID_NDK_HOME/ndk-build && cd ../../..
+          $ANDROID_NDK_HOME/ndk-build -C native/android_vpn
           mkdir -p android/app/src/main/jniLibs/arm64-v8a
-          cp native/android_vpn/jni/libs/arm64-v8a/libkcvpnjni.so android/app/src/main/jniLibs/arm64-v8a/ || echo "SO MANQUANT"
+          cp native/android_vpn/libs/arm64-v8a/*.so android/app/src/main/jniLibs/arm64-v8a/
           ls -lh android/app/src/main/jniLibs/arm64-v8a/
 
       - name: Get packages
@@ -86,6 +88,13 @@ jobs:
           sed -i 's/android:label="KC VPN"/android:label="KC VPN Admin"/' android/app/src/main/AndroidManifest.xml || true
           flutter build apk --release -t lib/main_admin.dart --target-platform android-arm64
           cp build/app/outputs/flutter-apk/app-release.apk kcvpn_admin.apk
+      - name: Verifier les .so dans les APK
+        run: |
+          for apk in kcvpn_user.apk kcvpn_admin.apk; do
+            for so in libkcvpnjni.so libhev-socks5-tunnel.so; do
+              unzip -l "$apk" | grep "lib/arm64-v8a/$so"
+            done
+          done
       - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:

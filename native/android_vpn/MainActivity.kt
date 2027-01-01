@@ -27,6 +27,7 @@ class MainActivity : FlutterActivity() {
                 when (call.method) {
                     "demarrerVpn" -> { portSocks = call.argument<Int>("port") ?: 1082; demanderPermissionVpn(result) }
                     "arreterVpn" -> arreterVpnSafe(result)
+                    "journal" -> safeSuccess(result, listOf("kcvpn.log", "hev.log").map { java.io.File(cacheDir, it) }.filter { it.exists() }.joinToString("\n") { it.readText().takeLast(2000) })
                     "stats" -> safeSuccess(result, TProxyBridge.statsSafe())
                     else -> safeNotImplemented(result)
                 }

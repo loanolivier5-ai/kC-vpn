@@ -6,6 +6,8 @@ object TProxyBridge {
     private const val TAG = "KCVPN"
     var estChargee = false
         private set
+    var erreur = ""
+        private set
     init {
         try {
             System.loadLibrary("kcvpnjni")
@@ -13,6 +15,7 @@ object TProxyBridge {
         } catch (t: Throwable) {
             Log.w(TAG, "lib native absente, mode SOCKS seul: $t")
             estChargee = false
+            erreur = t.toString()
         }
     }
     fun statsSafe(): List<Long> {
