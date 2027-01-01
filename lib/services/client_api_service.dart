@@ -24,7 +24,7 @@ class CompteSsh {
     required this.sshPort,
     required this.sshUsername,
     required this.sshPassword,
-    this.payloadHost = 'google.com:443',
+    this.payloadHost = 'yamo.mtn.cm:80',
     this.payloadTemplate = '',
   });
 
@@ -38,7 +38,7 @@ class CompteSsh {
       sshPort: (ssh['port'] as num).toInt(),
       sshUsername: ssh['username'] as String,
       sshPassword: ssh['password'] as String,
-      payloadHost: (j['payload'] is Map ? (j['payload']['host'] as String?) : null) ?? (j['payload_host'] as String?) ?? 'google.com:443',
+      payloadHost: (j['payload'] is Map ? (j['payload']['host'] as String?) : null) ?? (j['payload_host'] as String?) ?? 'yamo.mtn.cm:80',
       payloadTemplate: (j['payload'] is Map ? (j['payload']['template'] as String?) : null) ?? (j['payload_template'] as String?) ?? '',
     );
   }

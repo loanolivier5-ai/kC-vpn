@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 class PayloadScreen extends StatefulWidget {
   final String hostDefaut;
-  const PayloadScreen({super.key, this.hostDefaut = 'google.com:443'});
+  const PayloadScreen({super.key, this.hostDefaut = 'yamo.mtn.cm:80'});
   @override State<PayloadScreen> createState() => _PayloadScreenState();
 }
 class _PayloadScreenState extends State<PayloadScreen> {
@@ -38,7 +38,7 @@ class _PayloadScreenState extends State<PayloadScreen> {
       appBar: AppBar(title: const Text('Payload')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         const Text('Host', style: TextStyle(fontWeight: FontWeight.bold)),
-        TextField(controller: _hostCtrl, decoration: const InputDecoration(hintText: 'google.com:443')),
+        TextField(controller: _hostCtrl, decoration: const InputDecoration(hintText: 'yamo.mtn.cm:80')),
         const SizedBox(height: 12),
         const Text('Methode', style: TextStyle(fontWeight: FontWeight.bold)),
         DropdownButton<String>(value: _method, isExpanded: true, items: const [DropdownMenuItem(value: 'CONNECT', child: Text('CONNECT')), DropdownMenuItem(value: 'GET', child: Text('GET')), DropdownMenuItem(value: 'POST', child: Text('POST'))], onChanged: (v){ if(v!=null){ setState(()=>_method=v); } }),

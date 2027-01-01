@@ -91,7 +91,7 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
     if (forfaitChoisi == null || !mounted) return;
 
     final usernameCtrl = TextEditingController();
-    final payloadCtrl = TextEditingController(text: 'google.com:443');
+    final payloadCtrl = TextEditingController(text: 'yamo.mtn.cm:80');
     final payloadTemplateCtrl = TextEditingController(text: 'CONNECT [host] HTTP/1.1[crlf]Host: [host][crlf]Connection: keep-alive[crlf][crlf]');
     final passwordCtrl = TextEditingController();
     final valide = await showDialog<bool>(
@@ -107,7 +107,7 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
             ),
             TextField(
               controller: payloadCtrl,
-              decoration: const InputDecoration(labelText: 'CONNECT Host (ex: google.com:443)'),
+              decoration: const InputDecoration(labelText: 'CONNECT Host (ex: yamo.mtn.cm:80)'),
             ),
             TextField(
               controller: payloadTemplateCtrl,
@@ -137,7 +137,7 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
         traffic: forfaitChoisi.volumeGo.toInt(),
         multiuser: 1,
         days: forfaitChoisi.dureeJours,
-        payloadHost: payloadCtrl.text.trim().isEmpty ? 'google.com:443' : payloadCtrl.text.trim(),
+        payloadHost: payloadCtrl.text.trim().isEmpty ? 'yamo.mtn.cm:80' : payloadCtrl.text.trim(),
         payloadTemplate: payloadTemplateCtrl.text.trim(),
       );
       await _rafraichir();
@@ -276,7 +276,7 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
             }
             if (action == 'copier') { await Clipboard.setData(ClipboardData(text: u.code)); if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Code copie'))); return; }
             if (action == 'modifier') {
-              final ctrl = TextEditingController(text: u.payloadHost.isNotEmpty ? u.payloadHost : 'google.com:443');
+              final ctrl = TextEditingController(text: u.payloadHost.isNotEmpty ? u.payloadHost : 'yamo.mtn.cm:80');
               final ctrlTpl = TextEditingController(text: u.payloadTemplate);
               final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(title: Text('Modifier ${u.username}'), content: Column(mainAxisSize: MainAxisSize.min, children: [TextField(controller: ctrl, decoration: const InputDecoration(labelText: 'CONNECT Host')), TextField(controller: ctrlTpl, maxLines: 3, decoration: const InputDecoration(labelText: 'Payload Template'))]), actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annuler')), TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Enregistrer'))]));
               if (ok == true) { try { await _api.modifierPayloadHost(u.id, ctrl.text.trim()); if (ctrlTpl.text.trim().isNotEmpty) await _api.modifierPayloadTemplate(u.id, ctrlTpl.text.trim()); } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Echec modification: $e'))); } }
