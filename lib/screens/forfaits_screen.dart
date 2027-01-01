@@ -34,9 +34,17 @@ class ForfaitsScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('Forfaits')),
       body: ListView.separated(
         padding: const EdgeInsets.all(16),
-        itemCount: forfaits.length,
+        itemCount: forfaits.length + 1,
         separatorBuilder: (_, __) => const SizedBox(height: 12),
-        itemBuilder: (context, index) => _carteForfait(context, forfaits[index]),
+        itemBuilder: (context, index) {
+          if (index == 0) {
+            return const Text(
+              '1 · Choisis   ·   2 · Paie sur WhatsApp   ·   3 · Reçois ton code',
+              style: TextStyle(color: KCColors.textMuted, fontSize: 13),
+            );
+          }
+          return _carteForfait(context, forfaits[index - 1]);
+        },
       ),
     );
   }
@@ -47,54 +55,50 @@ class ForfaitsScreen extends StatelessWidget {
         : '${f.prixFcfa.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (m) => '${m[1]} ')} F';
     final volumeTexte = f.volumeGo == 0 ? 'Illimité' : '${f.volumeGo.toStringAsFixed(0)} Go';
 
+    final misEnAvant = f.badge == 'BEST SELLER';
     return Card(
       child: InkWell(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
         onTap: () => _ouvrirWhatsApp(context, f),
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(f.nom,
-                              style: Theme.of(context).textTheme.titleLarge),
-                        ),
-                        if (f.badge != null) ...[
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: KCColors.green.withOpacity(0.15),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Text(
-                              f.badge!,
-                              style: const TextStyle(
-                                  fontSize: 11,
-                                  color: KCColors.green,
-                                  fontWeight: FontWeight.bold),
-                            ),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: misEnAvant ? KCColors.green : KCColors.stroke, width: misEnAvant ? 2 : 1),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(f.nom, style: Theme.of(context).textTheme.titleLarge),
+                      const SizedBox(height: 4),
+                      Text('$volumeTexte • ${f.dureeJours} jours', style: const TextStyle(color: KCColors.textMuted)),
+                      if (f.badge != null) ...[
+                        const SizedBox(height: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            border: Border.all(color: KCColors.green),
+                            borderRadius: BorderRadius.circular(20),
                           ),
-                        ],
+                          child: Text(
+                            f.badge!,
+                            style: const TextStyle(fontSize: 11, color: KCColors.green, fontWeight: FontWeight.w700),
+                          ),
+                        ),
                       ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text('$volumeTexte • ${f.dureeJours} jours'),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              Text(prixTexte,
-                  style: const TextStyle(
-                      fontWeight: FontWeight.bold, fontSize: 16, color: KCColors.green)),
-            ],
+                Text(prixTexte,
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w700, fontSize: 18, color: KCColors.green)),
+              ],
+            ),
           ),
         ),
       ),

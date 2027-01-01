@@ -263,7 +263,7 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
               const SizedBox(height: 8),
               OutlinedButton.icon(onPressed: _chargement ? null : _debloquerEmpreinte, icon: const Icon(Icons.fingerprint), label: const Text('Debloquer avec empreinte - sans data')),
               const SizedBox(height: 8),
-              const Text('1ere fois : avec data, email + mot de passe. Apres : empreinte, meme sans data.', style: TextStyle(color: Colors.grey, fontSize: 12)),
+              const Text('1ere fois : avec data, email + mot de passe. Apres : empreinte, meme sans data.', style: TextStyle(color: KCColors.textMuted, fontSize: 12)),
             ],
           ),
         ),
@@ -272,7 +272,7 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
   }
 
   Widget _listeUtilisateurs() {
-    if (_modeHorsLigne) return Column(children: [Container(width: double.infinity, color: Colors.orange.shade100, padding: const EdgeInsets.all(10), child: Text('Mode sans data - empreinte OK. Cache affiche. File: $_fileAttente. Sync auto si data revient.')), Expanded(child: _listeUtilisateursCorps())]);
+    if (_modeHorsLigne) return Column(children: [Container(width: double.infinity, color: KCColors.greenDim, padding: const EdgeInsets.all(10), child: Text('Mode sans data — empreinte OK. Cache affiché. File : $_fileAttente. Sync auto si data revient.', style: const TextStyle(color: KCColors.navyText))), Expanded(child: _listeUtilisateursCorps())]);
     return _listeUtilisateursCorps();
   }
   Widget _listeUtilisateursCorps() {

@@ -55,7 +55,7 @@ class ParametresScreen extends StatelessWidget {
   Widget _titreSection(String titre) => Padding(
         padding: const EdgeInsets.only(bottom: 8, left: 4),
         child: Text(titre,
-            style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.grey)),
+            style: const TextStyle(fontWeight: FontWeight.bold, color: KCColors.textMuted)),
       );
 
   Widget _carteCompte(BuildContext context) {

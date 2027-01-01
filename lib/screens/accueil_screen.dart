@@ -118,21 +118,45 @@ class _AccueilScreenState extends State<AccueilScreen> {
     );
   }
 
+  Widget _pill(String texte, {Color couleur = KCColors.green}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      decoration: BoxDecoration(
+        border: Border.all(color: couleur),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(texte, style: TextStyle(color: couleur, fontSize: 12, fontWeight: FontWeight.w600)),
+    );
+  }
+
   Widget _carteForfaitGratuit(BuildContext context, VpnService vpn) {
     final consommeMo = vpn.totalMoDownAujourdhui + vpn.totalMoUpAujourdhui;
     final restantMo = (500 - consommeMo).clamp(0, 500).toDouble();
     final connecte = vpn.status == KCVpnStatus.connecte;
     final exp = '${_gratuitExpire.day.toString().padLeft(2,'0')}/${_gratuitExpire.month.toString().padLeft(2,'0')}/${_gratuitExpire.year}';
-    return Card(color: Colors.orange.shade50, child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('MTN', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)), Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), decoration: BoxDecoration(color: Colors.green, borderRadius: BorderRadius.circular(12)), child: Text(_gratuitActif ? 'FORFAIT - ACTIF' : 'GRATUIT', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)))]),
-      const SizedBox(height: 4), const Text('500 MB  -  13 jours  -  SSH + Proxy  -  Sans achat'),
-      const SizedBox(height: 8), const Text('Volume total: 500 MB / jour'),
-      Text('Consomme aujourd\'hui: ${consommeMo.toStringAsFixed(1)} Mo'),
-      Text('Restant: ${restantMo.toStringAsFixed(1)} Mo', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green)),
-      Text('Expiration: ~ $exp'),
-      const SizedBox(height: 12), SizedBox(width: double.infinity, child: ElevatedButton(onPressed: _chargementLogin ? null : () => _activerGratuit(vpn), child: Text(connecte ? 'DESACTIVER' : 'Activer les Go'))),
-      if (_erreur != null) ...[const SizedBox(height: 8), Text(_erreur!, style: const TextStyle(color: Colors.red))],
-      const SizedBox(height: 4), const Text('SIM MTN utilisable tous les jours, 500 Mo/jour, sans achat.', style: TextStyle(color: Colors.grey, fontSize: 12)),
+    return Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        const Text('MTN · Essai gratuit', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: KCColors.navyText)),
+        _pill(_gratuitActif ? '● Connecté' : 'Disponible'),
+      ]),
+      const SizedBox(height: 10),
+      Text('Restant aujourd\'hui', style: TextStyle(color: KCColors.textMuted, fontSize: 12)),
+      Text('${restantMo.toStringAsFixed(0)} Mo', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 26, color: KCColors.navyText)),
+      const SizedBox(height: 8),
+      ClipRRect(
+        borderRadius: BorderRadius.circular(3),
+        child: LinearProgressIndicator(
+          value: (restantMo / 500).clamp(0, 1),
+          minHeight: 6,
+          backgroundColor: KCColors.stroke,
+          valueColor: const AlwaysStoppedAnimation(KCColors.green),
+        ),
+      ),
+      const SizedBox(height: 10),
+      Text('Expiration ~ $exp', style: TextStyle(color: KCColors.textMuted, fontSize: 12)),
+      const SizedBox(height: 14),
+      SizedBox(width: double.infinity, child: ElevatedButton(onPressed: _chargementLogin ? null : () => _activerGratuit(vpn), child: Text(connecte ? 'Désactiver' : 'Activer les Go'))),
+      if (_erreur != null) ...[const SizedBox(height: 8), Text(_erreur!, style: const TextStyle(color: KCColors.danger))],
     ])));
   }
   Widget _carteCode(BuildContext context) {
@@ -144,7 +168,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
           children: [
             Text('Entre ton code d\'activation', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 8),
-            const Text('Reçu sur WhatsApp après ton paiement. Pas de mot de passe.'),
+            const Text('Reçu sur WhatsApp après ton paiement. Pas de mot de passe.', style: TextStyle(color: KCColors.textMuted)),
             const SizedBox(height: 12),
             TextField(
               controller: _codeCtrl,
@@ -184,31 +208,65 @@ class _AccueilScreenState extends State<AccueilScreen> {
   Widget _carteStatutEtBouton(BuildContext context, VpnService vpn) {
     final connecte = vpn.status == KCVpnStatus.connecte;
     final enCours = vpn.status == KCVpnStatus.connexionEnCours || _chargementLogin;
+    final compte = _compte;
+    final restantGo = compte?.trafficGo ?? 0;
+    // Part du forfait déjà consommée aujourd'hui, pour remplir l'anneau.
+    final consommeGo = (vpn.totalGoAujourdhui).clamp(0, restantGo > 0 ? restantGo : 1);
+    final part = restantGo > 0 ? (1 - (consommeGo / restantGo)).clamp(0.0, 1.0) : 1.0;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
         child: Column(
           children: [
-            Text(connecte ? 'Connecté' : (enCours ? 'Connexion...' : 'Déconnecté'), style: Theme.of(context).textTheme.headlineMedium),
             if (vpn.status == KCVpnStatus.erreur && vpn.dernierMessageErreur != null) ...[
-              const SizedBox(height: 8),
               Text(vpn.dernierMessageErreur!, style: const TextStyle(color: KCColors.danger), textAlign: TextAlign.center),
+              const SizedBox(height: 8),
             ],
             if (_erreur != null) ...[
-              const SizedBox(height: 8),
               Text(_erreur!, style: const TextStyle(color: KCColors.danger), textAlign: TextAlign.center),
+              const SizedBox(height: 8),
             ],
-            const SizedBox(height: 20),
-            GestureDetector(
-              onTap: enCours ? null : () { if (connecte) { vpn.deconnecter(); } else { _connecterVpn(vpn); } },
-              child: Container(
-                width: 120, height: 120,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: connecte ? KCColors.green : Colors.grey.shade300),
-                child: Icon(connecte ? Icons.power_settings_new : Icons.power_off, color: connecte ? Colors.white : Colors.grey.shade600, size: 48),
-              ),
+            SizedBox(
+              width: 220, height: 220,
+              child: Stack(alignment: Alignment.center, children: [
+                SizedBox.expand(
+                  child: CircularProgressIndicator(
+                    value: enCours ? null : part,
+                    strokeWidth: 9,
+                    backgroundColor: KCColors.stroke,
+                    valueColor: const AlwaysStoppedAnimation(KCColors.green),
+                  ),
+                ),
+                GestureDetector(
+                  onTap: enCours ? null : () { if (connecte) { vpn.deconnecter(); } else { _connecterVpn(vpn); } },
+                  child: Container(
+                    width: 160, height: 160,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: KCColors.card,
+                      border: Border.all(color: KCColors.stroke),
+                    ),
+                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Icon(connecte ? Icons.power_settings_new : Icons.power_off,
+                          color: connecte ? KCColors.green : KCColors.textMuted, size: 36),
+                      const SizedBox(height: 6),
+                      Text(
+                        connecte ? 'Connecté' : (enCours ? 'Connexion…' : 'Déconnecté'),
+                        style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 16,
+                            color: connecte ? KCColors.green : KCColors.navyText),
+                      ),
+                    ]),
+                  ),
+                ),
+              ]),
             ),
-            const SizedBox(height: 12),
-            Text(connecte ? 'DISCONNECT' : 'CONNECT', style: const TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 14),
+            Text(
+              connecte ? 'Touche le cercle pour te déconnecter' : 'Touche le cercle pour te connecter',
+              style: const TextStyle(color: KCColors.textMuted, fontSize: 13),
+            ),
           ],
         ),
       ),
@@ -228,10 +286,10 @@ class _AccueilScreenState extends State<AccueilScreen> {
               children: [
                 Text(compte?.username ?? '—', style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 4),
-                Text('${(compte?.trafficGo ?? 0).toStringAsFixed(1)} Go restants'),
+                Text('${(compte?.trafficGo ?? 0).toStringAsFixed(1)} Go restants', style: const TextStyle(color: KCColors.textMuted)),
               ],
             ),
-            Text('${compte?.days ?? 0} j', style: Theme.of(context).textTheme.titleLarge),
+            Text('${compte?.days ?? 0} j', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 24, color: KCColors.green)),
           ],
         ),
       ),
@@ -250,12 +308,12 @@ class _AccueilScreenState extends State<AccueilScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('↓ ${vpn.debitDownReel.toStringAsFixed(0)} Ko/s', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green)),
-                Text('↑ ${vpn.debitUpReel.toStringAsFixed(0)} Ko/s', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.blue)),
+                Text('↓ ${vpn.debitDownReel.toStringAsFixed(0)} Ko/s', style: const TextStyle(fontWeight: FontWeight.w700, color: KCColors.green)),
+                Text('↑ ${vpn.debitUpReel.toStringAsFixed(0)} Ko/s', style: const TextStyle(fontWeight: FontWeight.w700, color: KCColors.cyanDownload)),
               ],
             ),
             const SizedBox(height: 4),
-            Text(last60.isEmpty ? 'En attente de trafic - lance un telechargement / TikTok' : 'Temps reel - 60 dernieres secondes', style: const TextStyle(color: Colors.grey, fontSize: 12)),
+            Text(last60.isEmpty ? 'En attente de trafic — lance un téléchargement' : 'Temps réel — 60 dernières secondes', style: const TextStyle(color: KCColors.textMuted, fontSize: 12)),
             const SizedBox(height: 8),
             SizedBox(
               height: 90,
@@ -264,8 +322,8 @@ class _AccueilScreenState extends State<AccueilScreen> {
             ),
             const SizedBox(height: 4),
             const Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              Text('60s', style: TextStyle(color: Colors.grey, fontSize: 11)),
-              Text('maintenant', style: TextStyle(color: Colors.grey, fontSize: 11)),
+              Text('60s', style: TextStyle(color: KCColors.textMuted, fontSize: 11)),
+              Text('maintenant', style: TextStyle(color: KCColors.textMuted, fontSize: 11)),
             ]),
           ],
         ),
@@ -280,9 +338,10 @@ class _AccueilScreenState extends State<AccueilScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('AUJOURD\'HUI : ${vpn.totalGoAujourdhui.toStringAsFixed(2)} Go', style: Theme.of(context).textTheme.titleLarge),
+            Text('Aujourd\'hui', style: TextStyle(color: KCColors.textMuted, fontSize: 12)),
+            Text('${vpn.totalGoAujourdhui.toStringAsFixed(2)} Go', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 22, color: KCColors.navyText)),
             const SizedBox(height: 6),
-            Text('↓ ${vpn.totalMoDownAujourdhui.toStringAsFixed(0)} Mo  ↑ ${vpn.totalMoUpAujourdhui.toStringAsFixed(0)} Mo'),
+            Text('↓ ${vpn.totalMoDownAujourdhui.toStringAsFixed(0)} Mo  ↑ ${vpn.totalMoUpAujourdhui.toStringAsFixed(0)} Mo', style: const TextStyle(color: KCColors.textMuted)),
           ],
         ),
       ),
@@ -304,10 +363,10 @@ class _CourbePainter extends CustomPainter {
   }
   @override
   void paint(Canvas canvas, Size size) {
-    final axe = Paint()..color = Colors.grey.withOpacity(0.3)..strokeWidth = 1;
+    final axe = Paint()..color = KCColors.stroke..strokeWidth = 1;
     canvas.drawLine(Offset(0, size.height), Offset(size.width, size.height), axe);
     if (points.length < 2) {
-      final txt = TextPainter(text: const TextSpan(text: 'Pas encore de donnees', style: TextStyle(color: Colors.grey, fontSize: 12)), textDirection: TextDirection.ltr)..layout();
+      final txt = TextPainter(text: const TextSpan(text: 'Pas encore de données', style: TextStyle(color: KCColors.textMuted, fontSize: 12)), textDirection: TextDirection.ltr)..layout();
       txt.paint(canvas, Offset(size.width / 2 - 60, size.height / 2 - 8));
       return;
     }
@@ -323,8 +382,8 @@ class _CourbePainter extends CustomPainter {
       }
       canvas.drawPath(path, Paint()..color = c..strokeWidth = 2..style = PaintingStyle.stroke);
     }
-    trace(downs, Colors.green);
-    trace(ups, Colors.blue);
+    trace(downs, KCColors.green);
+    trace(ups, KCColors.cyanDownload);
   }
   @override
   bool shouldRepaint(covariant _CourbePainter old) => old.points.length != points.length;

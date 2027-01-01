@@ -1,46 +1,55 @@
 import 'package:flutter/material.dart';
 
-/// Palette de couleurs KC-vpn.
-/// Reprend le design des maquettes : fond gris clair, cartes blanches
-/// arrondies, texte bleu nuit, accents verts pour les actions positives.
+/// Palette KC-vpn — design sombre, sobre, accent vert unique.
+/// Fond quasi noir, cartes ardoise, un seul vert pour les actions
+/// positives, un ambre discret pour les alertes.
 class KCColors {
-  static const Color background = Color(0xFFF2F3F7);
-  static const Color backgroundDark = Color(0xFF14161C);
+  static const Color background = Color(0xFF121417);
+  static const Color backgroundDark = Color(0xFF121417);
 
-  static const Color card = Color(0xFFFFFFFF);
-  static const Color cardDark = Color(0xFF1E2027);
+  static const Color card = Color(0xFF1B1E23);
+  static const Color cardDark = Color(0xFF1B1E23);
 
-  static const Color navyText = Color(0xFF1A2238);
-  static const Color navyTextDark = Color(0xFFE8EAF0);
+  static const Color stroke = Color(0xFF2A2F36);
 
-  static const Color green = Color(0xFF2ECC71);
-  static const Color greenDark = Color(0xFF27AE60);
+  static const Color navyText = Color(0xFFECEFF2);
+  static const Color navyTextDark = Color(0xFFECEFF2);
+  static const Color textMuted = Color(0xFF9AA3AD);
 
-  static const Color cyanDownload = Color(0xFF17C9D6);
-  static const Color orangeUpload = Color(0xFFFF8A3D);
+  static const Color green = Color(0xFF3FB87F);
+  static const Color greenDark = Color(0xFF3FB87F);
+  static const Color greenDim = Color(0xFF203D30);
 
-  static const Color danger = Color(0xFFE74C3C);
-  static const Color warning = Color(0xFFF1C40F);
+  static const Color cyanDownload = Color(0xFF7C9CC4);
+  static const Color orangeUpload = Color(0xFF7C9CC4);
+
+  static const Color danger = Color(0xFFE2584C);
+  static const Color warning = Color(0xFFD9A566);
 }
 
 class AppTheme {
-  static ThemeData light() {
+  // Une seule apparence volontairement sombre : le thème clair retombe
+  // dessus pour garder un rendu sobre et cohérent partout.
+  static ThemeData light() => dark();
+
+  static ThemeData dark() {
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.light,
+      brightness: Brightness.dark,
       scaffoldBackgroundColor: KCColors.background,
       colorScheme: ColorScheme.fromSeed(
         seedColor: KCColors.green,
-        brightness: Brightness.light,
+        brightness: Brightness.dark,
         primary: KCColors.green,
-        onPrimary: Colors.white,
+        onPrimary: const Color(0xFF0B1F15),
         surface: KCColors.card,
       ),
       cardTheme: CardThemeData(
         color: KCColors.card,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(22),
+          side: const BorderSide(color: KCColors.stroke),
         ),
         margin: EdgeInsets.zero,
       ),
@@ -49,63 +58,72 @@ class AppTheme {
         backgroundColor: KCColors.background,
         foregroundColor: KCColors.navyText,
         elevation: 0,
+        centerTitle: false,
+        titleTextStyle: TextStyle(
+          color: KCColors.navyText,
+          fontSize: 22,
+          fontWeight: FontWeight.w700,
+        ),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: KCColors.card,
-        indicatorColor: KCColors.green.withOpacity(0.15),
+        indicatorColor: KCColors.greenDim,
+        surfaceTintColor: Colors.transparent,
+        height: 68,
+        labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: states.contains(WidgetState.selected)
+                  ? KCColors.green
+                  : KCColors.textMuted,
+            )),
+        iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
+              color: states.contains(WidgetState.selected)
+                  ? KCColors.green
+                  : KCColors.textMuted,
+            )),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: KCColors.background,
+        labelStyle: const TextStyle(color: KCColors.textMuted),
+        hintStyle: const TextStyle(color: KCColors.textMuted),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: KCColors.stroke),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: KCColors.green, width: 2),
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: KCColors.stroke),
+        ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: KCColors.green,
-          foregroundColor: Colors.white,
+          foregroundColor: const Color(0xFF0B1F15),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
           padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(26),
           ),
         ),
       ),
-    );
-  }
-
-  static ThemeData dark() {
-    return ThemeData(
-      useMaterial3: true,
-      brightness: Brightness.dark,
-      scaffoldBackgroundColor: KCColors.backgroundDark,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: KCColors.greenDark,
-        brightness: Brightness.dark,
-        primary: KCColors.greenDark,
-        onPrimary: Colors.white,
-        surface: KCColors.cardDark,
-      ),
-      cardTheme: CardThemeData(
-        color: KCColors.cardDark,
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
-        margin: EdgeInsets.zero,
-      ),
-      textTheme: _textTheme(KCColors.navyTextDark),
-      appBarTheme: const AppBarTheme(
-        backgroundColor: KCColors.backgroundDark,
-        foregroundColor: KCColors.navyTextDark,
-        elevation: 0,
-      ),
-      navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: KCColors.cardDark,
-        indicatorColor: KCColors.greenDark.withOpacity(0.25),
-      ),
-      elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: KCColors.greenDark,
-          foregroundColor: Colors.white,
-          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: KCColors.navyText,
+          side: const BorderSide(color: KCColors.stroke),
+          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 20),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(26),
           ),
         ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(foregroundColor: KCColors.green),
       ),
     );
   }
@@ -113,27 +131,20 @@ class AppTheme {
   static TextTheme _textTheme(Color color) {
     return TextTheme(
       headlineMedium: TextStyle(
-          color: color, fontWeight: FontWeight.bold, fontSize: 24),
+          color: color, fontWeight: FontWeight.w700, fontSize: 26),
       titleLarge: TextStyle(
           color: color, fontWeight: FontWeight.w600, fontSize: 18),
       bodyLarge: TextStyle(color: color, fontSize: 16),
-      bodyMedium: TextStyle(color: color.withOpacity(0.8), fontSize: 14),
+      bodyMedium: TextStyle(color: color.withOpacity(0.7), fontSize: 14),
     );
   }
 }
 
 /// Mode de thème choisi par l'utilisateur : Clair / Sombre / Système.
+/// Conservé pour compatibilité avec les Réglages ; l'appli reste
+/// volontairement toujours sombre (voir AppTheme.light()).
 enum KCThemeMode { clair, sombre, systeme }
 
 extension KCThemeModeX on KCThemeMode {
-  ThemeMode toFlutterThemeMode() {
-    switch (this) {
-      case KCThemeMode.clair:
-        return ThemeMode.light;
-      case KCThemeMode.sombre:
-        return ThemeMode.dark;
-      case KCThemeMode.systeme:
-        return ThemeMode.system;
-    }
-  }
+  ThemeMode toFlutterThemeMode() => ThemeMode.dark;
 }
