@@ -6,6 +6,7 @@ class JournalPage extends StatefulWidget {
   @override State<JournalPage> createState() => _JournalPageState();
 }
 class _JournalPageState extends State<JournalPage> {
+  @override void initState() { super.initState(); LogService.instance.stream.listen((_) { if (mounted) setState(() {}); }); }
   @override Widget build(BuildContext context) {
     final logs = LogService.instance.logs;
     return Scaffold(
