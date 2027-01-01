@@ -25,6 +25,9 @@ class _RentabiliteScreenState extends State<RentabiliteScreen> {
     final coutTotal = coutServeur + autresAchats;
     final marge = revenus - coutTotal;
     final atteint = marge >= 0;
+    final totalFlux = revenus + coutTotal;
+    final partRevenus = totalFlux <= 0 ? 0.0 : (revenus / totalFlux).clamp(0.0, 1.0);
+    final maxPrix = forfaitsParDefaut.fold<int>(1, (m, e) => e.prixFcfa > m ? e.prixFcfa : m);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Rentabilité - Admin')),
@@ -88,13 +91,22 @@ class _RentabiliteScreenState extends State<RentabiliteScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          ...forfaitsParDefaut.map((f) => _carteForfait(context, f, revenus, coutTotal)),
+          Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Revenus vs Couts', style: TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 10),
+            ClipRRect(borderRadius: BorderRadius.circular(99), child: LinearProgressIndicator(value: partRevenus, minHeight: 10, backgroundColor: KCColors.danger, valueColor: const AlwaysStoppedAnimation<Color>(KCColors.green))),
+            const SizedBox(height: 8),
+            Text('Revenus: ${revenus.toStringAsFixed(0)} F  -  Couts: ${coutTotal.toStringAsFixed(0)} F'),
+            Text('Marge: ${marge.toStringAsFixed(0)} F', style: TextStyle(fontWeight: FontWeight.bold, color: atteint ? KCColors.green : KCColors.danger)),
+          ]))),
+          const SizedBox(height: 16),
+          ...forfaitsParDefaut.map((f) => _carteForfait(context, f, revenus, coutTotal, maxPrix)),
         ],
       ),
     );
   }
 
-  Widget _carteForfait(BuildContext context, Forfait f, double revenus, double coutTotal) {
+  Widget _carteForfait(BuildContext context, Forfait f, double revenus, double coutTotal, int maxPrix) {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
@@ -106,6 +118,8 @@ class _RentabiliteScreenState extends State<RentabiliteScreen> {
             const SizedBox(height: 6),
             Text('Prix de vente : ${f.prixFcfa} F'),
             Text('Volume : ${f.volumeGo == 0 ? '∞' : '${f.volumeGo} Go'}'),
+            const SizedBox(height: 10),
+            ClipRRect(borderRadius: BorderRadius.circular(99), child: LinearProgressIndicator(value: (f.prixFcfa / maxPrix).clamp(0.0, 1.0), minHeight: 6, backgroundColor: KCColors.greenDim, valueColor: const AlwaysStoppedAnimation<Color>(KCColors.green))),
           ],
         ),
       ),
