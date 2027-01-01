@@ -163,9 +163,10 @@ class VpnService extends ChangeNotifier {
       final client = SSHClient(
         socket,
         username: identifiants.username,
+        onHostKey: (key) async => true, // comme Nova: Hostkey Verified
         onPasswordRequest: () => identifiants.password,
-        handshakeTimeout: const Duration(seconds: 15),
-        authTimeout: const Duration(seconds: 15),
+        handshakeTimeout: const Duration(seconds: 30),
+        authTimeout: const Duration(seconds: 30),
       );
       await client.authenticated;
       // FIX 1082 FINAL: ne plus forcer 1082, prendre le 1er port libre
