@@ -165,7 +165,11 @@ class VpnService extends ChangeNotifier {
           });
           sshSocket = await SSHSocket.connect('127.0.0.1', server.port);
           LogService.instance.add('Tunnel -> prêt');
-        } catch (_) { sshSocket = await SSHSocket.connect(identifiants.host, identifiants.port); }
+        } catch (e) {
+          LogService.instance.add('Proxy -> échec: $e');
+          LogService.instance.add('Proxy -> pas de fallback direct sans data');
+          rethrow;
+        }
       } else { sshSocket = await SSHSocket.connect(identifiants.host, identifiants.port); }
       final socket = sshSocket;
       final client = SSHClient(
