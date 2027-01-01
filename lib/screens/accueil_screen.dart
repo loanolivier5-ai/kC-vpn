@@ -107,7 +107,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
             if (_codeConnu) ...[
               _carteStatutEtBouton(context, vpn),
               const SizedBox(height: 16),
-              _carteForfaitActif(context),
+              _carteForfaitActif(context, vpn),
               const SizedBox(height: 16),
               _carteCourbes(context, vpn),
               const SizedBox(height: 16),
@@ -274,8 +274,11 @@ class _AccueilScreenState extends State<AccueilScreen> {
     );
   }
 
-  Widget _carteForfaitActif(BuildContext context) {
+  Widget _carteForfaitActif(BuildContext context, VpnService vpn) {
     final compte = _compte;
+    final totalGo = compte?.trafficGo ?? 0;
+    final consommeGo = (vpn.totalGoCumule).clamp(0, totalGo > 0 ? totalGo : 1);
+    final restantGo = (totalGo - consommeGo).clamp(0, totalGo > 0 ? totalGo : 0);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(20),
