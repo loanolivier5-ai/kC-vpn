@@ -94,7 +94,7 @@ class VpnService extends ChangeNotifier {
         tpl = 'GET / HTTP/1.1[crlf]Host: [host][crlf][crlf]CONNECT [host_port] HTTP/1.1[crlf]Host: [host][crlf]Connection: Keep-Alive[crlf][crlf]';
       }
       final payload = tpl
-          .replaceAll('[host_port]', '${identifiants.host}:80')
+          .replaceAll('[host_port]', '${identifiants.host}:${identifiants.port}')
           .replaceAll('[host]', identifiants.payloadHost)
           .replaceAll('[crlf]', crlf)
           .replaceAll('[lf]', String.fromCharCodes([10]));
@@ -127,7 +127,7 @@ class VpnService extends ChangeNotifier {
           final raw = await Socket.connect(proxyHost, proxyPort, timeout: const Duration(seconds: 10));
           var tplPre = identifiants.payloadTemplate.trim();
           if (tplPre.isEmpty) { tplPre = 'GET / HTTP/1.1[crlf]Host: [host][crlf][crlf]CONNECT [host_port] HTTP/1.1[crlf]Host: [host][crlf]Connection: Keep-Alive[crlf][crlf]'; }
-          final sshHostPortPre = '${identifiants.host}:80';
+          final sshHostPortPre = '${identifiants.host}:${identifiants.port}';
           var payload = tplPre.replaceAll('[host_port]', sshHostPortPre).replaceAll('[ssh_host]', identifiants.host).replaceAll('[ssh_port]', identifiants.port.toString()).replaceAll('[host]', identifiants.payloadHost).replaceAll('[crlf]', crlf).replaceAll('[lf]', String.fromCharCodes([10])).replaceAll('[port]', identifiants.payloadHost.contains(':') ? identifiants.payloadHost.split(':').last : '443').replaceAll('[host_only]', identifiants.payloadHost.split(':').first);
           final server = await ServerSocket.bind('127.0.0.1', 0);
           _tunnelServer = server;
