@@ -228,6 +228,17 @@ class VpnService extends ChangeNotifier {
             } catch (e) { LogService.instance.add('VPN -> stats erreur: $e'); }
           });
         }
+        if (ok) {
+          Future.delayed(const Duration(seconds: 3), () async {
+            try {
+              final s = await VpnNativeBridge().stats();
+              LogService.instance.add('VPN -> stats tx=${s.isNotEmpty ? s[1] : 0} rx=${s.length > 3 ? s[3] : 0} pkts=${s.isNotEmpty ? s[0] : 0}');
+              if (s.isEmpty || (s.length >= 4 && s[1] == 0 && s[3] == 0)) {
+                LogService.instance.add('VPN -> hev mort / .so absent ou SOCKS 1082 injoignable');
+              }
+            } catch (e) { LogService.instance.add('VPN -> stats erreur: $e'); }
+          });
+        }
       } catch (e) {
         LogService.instance.add('VPN -> natif manquant: $e');
       }
