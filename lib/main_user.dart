@@ -6,6 +6,7 @@ import 'services/utilisateur_service.dart';
 import 'screens/accueil_screen.dart';
 import 'screens/forfaits_screen.dart';
 import 'screens/parametres_screen.dart';
+import 'pages/journal_page.dart';
 import 'l10n/traductions.dart';
 
 void main() {
@@ -47,6 +48,7 @@ class _KCVpnUserAppState extends State<KCVpnUserApp> {
           children: [
             const AccueilScreen(),
             ForfaitsScreen(),
+            const JournalPage(),
             ParametresScreen(
               token: userService.tokenActif ?? '',
               nombreParrains: userService.nombreParrains,
@@ -65,6 +67,7 @@ class _KCVpnUserAppState extends State<KCVpnUserApp> {
           destinations: [
             NavigationDestination(icon: Icon(Icons.home_outlined), label: Tr.t('accueil')),
             NavigationDestination(icon: Icon(Icons.sim_card_outlined), label: Tr.t('forfaits')),
+            NavigationDestination(icon: Icon(Icons.article_outlined), label: 'Journal'),
             NavigationDestination(icon: Icon(Icons.settings_outlined), label: Tr.t('parametres')),
           ],
         ),
