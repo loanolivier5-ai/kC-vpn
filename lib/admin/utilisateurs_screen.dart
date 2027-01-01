@@ -3,6 +3,10 @@ import 'package:flutter/services.dart';
 import '../models/forfait.dart';
 import '../services/admin_api_service.dart';
 import '../theme/app_theme.dart';
+import 'package:local_auth/local_auth.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'dart:convert';
 
 /// Écran Admin > Utilisateurs, branché sur la vraie API Admin ShaHaN
 /// (login, list, create, revoke, unrevoke) — l'API elle-même n'est pas
@@ -24,7 +28,52 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
   String? _erreur;
   List<UtilisateurShahan> _utilisateurs = [];
   int _multiuserCreation = 1;
+  bool _modeHorsLigne = false;
+  int _fileAttente = 0;
+  static const _secure = FlutterSecureStorage();
 
+  Future<void> _debloquerEmpreinte() async {
+    try {
+      final auth = LocalAuthentication();
+      final dispo = await auth.canCheckBiometrics;
+      if (!dispo) { setState(() => _erreur = 'Aucune empreinte enregistree sur ce telephone. Enregistre une empreinte dans Parametres > Securite, puis reessaie.'); return; }
+      final ok = await auth.authenticate(localizedReason: 'Debloquer KC-VPN Admin sans data', options: const AuthenticationOptions(biometricOnly: true, stickyAuth: true));
+      if (!ok) return;
+      final prefs = await SharedPreferences.getInstance();
+      final deja = prefs.getBool('kc_admin_deja_connecte') ?? false;
+      if (!deja) { setState(() => _erreur = '1ere connexion avec data obligatoire, puis empreinte.'); return; }
+      // Ouvre sans data, avec cache
+      setState(() { _connecte = true; _modeHorsLigne = true; _erreur = null; });
+      try {
+        final cache = prefs.getString('kc_cache_users');
+        if (cache != null) { final l = jsonDecode(cache) as List; _utilisateurs = l.map((e) => UtilisateurShahan.fromJson(e as Map<String, dynamic>)).toList(); }
+        _fileAttente = (jsonDecode(prefs.getString('kc_file_creation') ?? '[]') as List).length;
+      } catch (_) {}
+      // Essaie sync en fond si data revenue
+      try { _utilisateurs = await _api.list(); _modeHorsLigne = false; await prefs.setString('kc_cache_users', jsonEncode(_utilisateurs.map((u) => u.toJson()).toList())); await _syncFileAttente(); } catch (_) {}
+      if (mounted) setState(() {});
+    } catch (e) { setState(() => _erreur = 'Empreinte echouee: $e'); }
+  }
+  Future<void> _syncFileAttente() async {
+    final prefs = await SharedPreferences.getInstance();
+    final file = jsonDecode(prefs.getString('kc_file_creation') ?? '[]') as List;
+    if (file.isEmpty) return;
+    final restants = [];
+    for (final item in file) {
+      try { await _api.creerAvecCode(username: item['username'], password: item['password'], traffic: item['traffic'], multiuser: item['multiuser'], days: item['days'], payloadHost: item['payloadHost'], payloadTemplate: item['payloadTemplate']); }
+      catch (_) { restants.add(item); }
+    }
+    await prefs.setString('kc_file_creation', jsonEncode(restants));
+    _fileAttente = restants.length;
+  }
+  Future<void> _creerHorsLigne(Map<String, dynamic> data) async {
+    final prefs = await SharedPreferences.getInstance();
+    final file = jsonDecode(prefs.getString('kc_file_creation') ?? '[]') as List;
+    file.add(data);
+    await prefs.setString('kc_file_creation', jsonEncode(file));
+    _fileAttente = file.length;
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Sans data : enregistre hors-ligne. File: $_fileAttente. Sync auto des que data revient.')));
+  }
   Future<void> _seConnecter() async {
     setState(() {
       _chargement = true;
@@ -36,6 +85,7 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
         setState(() => _erreur = 'Identifiants admin refuses');
       } else {
         setState(() => _connecte = true);
+        try { await _secure.write(key: 'kc_admin_email', value: _emailCtrl.text.trim()); await (await SharedPreferences.getInstance()).setBool('kc_admin_deja_connecte', true); } catch (_) {}
         await _rafraichir();
       }
     } catch (e) {
@@ -223,6 +273,10 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
   }
 
   Widget _listeUtilisateurs() {
+    if (_modeHorsLigne) return Column(children: [Container(width: double.infinity, color: Colors.orange.shade100, padding: const EdgeInsets.all(10), child: Text('Mode sans data - empreinte OK. Cache affiche. File: $_fileAttente. Sync auto si data revient.')), Expanded(child: _listeUtilisateursCorps())]);
+    return _listeUtilisateursCorps();
+  }
+  Widget _listeUtilisateursCorps() {
     if (_chargement) return const Center(child: CircularProgressIndicator());
     if (_erreur != null) return Center(child: Padding(padding: const EdgeInsets.all(16), child: Text(_erreur!, style: const TextStyle(color: KCColors.danger))));
     if (_utilisateurs.isEmpty) {
