@@ -143,15 +143,18 @@ class VpnService extends ChangeNotifier {
                 buf.addAll(data);
                 final s = utf8.decode(buf, allowMalformed: true);
                 // Payload double NPV = 2 requêtes -> attendre 2x CRLFCRLF
-                final nbRequetes = 2; // Payload double = GET + CONNECT = 2x 200 à consommer, puis bannière SSH
-                var idx = -1;
-                var pos = 0;
-                for (var i = 0; i < nbRequetes; i++) { final j = s.indexOf(crlf + crlf, pos); if (j < 0) return; idx = j; pos = j + 4; }
+                // AUTO: on ne compte plus les 200 (1x ou 2x selon yamo), on cherche SSH-2.0
+                final idxSsh = s.indexOf('SSH-2.0');
+                if (idxSsh < 0) {
+                  if (s.contains('400') || s.contains('403') || s.contains('404')) { LogService.instance.add('CONNECT -> refusé'); local.close(); raw.close(); return; }
+                  return;
+                }
+                final idx = idxSsh;
                 if (idx < 0) return;
                 if (!s.contains('200')) { LogService.instance.add('CONNECT -> refusé'); local.close(); raw.close(); return; }
                 LogService.instance.add('CONNECT -> 200 OK');
                 headerOk = true;
-                final rest = buf.sublist(idx + 4);
+                final rest = buf.sublist(idx); // depuis SSH-2.0, pas depuis fin du header
                 if (rest.isNotEmpty) local.add(rest);
                 if (pendingLocal.isNotEmpty) { raw.add(pendingLocal); pendingLocal = <int>[]; }
               } else { local.add(data); }
