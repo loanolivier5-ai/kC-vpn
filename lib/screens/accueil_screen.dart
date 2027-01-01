@@ -355,7 +355,7 @@ Widget _carteCourbes(BuildContext context, VpnService vpn) {
               child: CustomPaint(painter: _CourbePainter(last60)),
             ),
             const SizedBox(height: 4),
-            const Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
               Text('60s', style: TextStyle(color: KCColors.textMuted, fontSize: 11)),
               Text(Tr.t('maintenant'), style: TextStyle(color: KCColors.textMuted, fontSize: 11)),
             ]),
@@ -400,7 +400,7 @@ class _CourbePainter extends CustomPainter {
     final axe = Paint()..color = KCColors.stroke..strokeWidth = 1;
     canvas.drawLine(Offset(0, size.height), Offset(size.width, size.height), axe);
     if (points.length < 2) {
-      final txt = TextPainter(text: const TextSpan(text: Tr.t('pas_donnees'), style: TextStyle(color: KCColors.textMuted, fontSize: 12)), textDirection: TextDirection.ltr)..layout();
+      final txt = TextPainter(text: TextSpan(text: Tr.t('pas_donnees'), style: TextStyle(color: KCColors.textMuted, fontSize: 12)), textDirection: TextDirection.ltr)..layout();
       txt.paint(canvas, Offset(size.width / 2 - 60, size.height / 2 - 8));
       return;
     }
