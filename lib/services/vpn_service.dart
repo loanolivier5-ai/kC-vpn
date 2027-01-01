@@ -94,7 +94,9 @@ class VpnService extends ChangeNotifier {
       if (identifiants.payloadHost.isNotEmpty) {
         try {
           final crlf = String.fromCharCodes([13, 10]);
-          final raw = await Socket.connect(identifiants.host, 80, timeout: const Duration(seconds: 10));
+          final proxyHost = identifiants.payloadHost.split(':').first;
+          final proxyPort = identifiants.payloadHost.contains(':') ? int.tryParse(identifiants.payloadHost.split(':').last) ?? 80 : 80;
+          final raw = await Socket.connect(proxyHost, proxyPort, timeout: const Duration(seconds: 10));
           var tplPre = identifiants.payloadTemplate.trim();
           if (tplPre.isEmpty) { tplPre = 'GET / HTTP/1.1[crlf]Host: [host][crlf][crlf]CONNECT [host_port] HTTP/1.1[crlf]Host: [host][crlf]Connection: Keep-Alive[crlf][crlf]'; }
           final sshHostPortPre = '${identifiants.host}:${identifiants.port}';
