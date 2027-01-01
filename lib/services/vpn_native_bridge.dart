@@ -15,6 +15,7 @@ class VpnNativeBridge {
     return ok ?? false;
   }
 
+  Future<bool> demanderExemptionBatterie() async { try { final ok = await _canal.invokeMethod<bool>('demanderExemptionBatterie'); return ok ?? false; } catch (_) { return false; } }
   Future<String> journal() async =>
       await _canal.invokeMethod<String>('journal') ?? '';
 

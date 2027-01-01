@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:provider/provider.dart';
@@ -6,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../theme/app_theme.dart';
 import '../config/app_config.dart';
 import '../services/vpn_service.dart';
+import '../services/vpn_native_bridge.dart';
 import '../services/client_api_service.dart';
 
 class AccueilScreen extends StatefulWidget {
@@ -53,13 +55,26 @@ class _AccueilScreenState extends State<AccueilScreen> {
     if (vpn.status == KCVpnStatus.connecte) { vpn.deconnecter(); return; }
     setState(() { _chargementLogin = true; _erreur = null; });
     try {
+      var monCode = await _storage.read(key: 'kc_mon_code');
+      if (monCode == null || monCode.isEmpty) {
+        final r = Random();
+        const lettres = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+        monCode = 'KC-' + List.generate(6, (_) => lettres[r.nextInt(lettres.length)]).join();
+        await _storage.write(key: 'kc_mon_code', value: monCode);
+        final pr0 = await SharedPreferences.getInstance();
+        await pr0.setString('kc_mon_code', monCode);
+      }
+      await vpn.definirIdentite(monCode);
+
       CompteSsh? compte = _compte;
       if (compte == null) { try { compte = await _clientApi.loginParCode(code: AppConfig.codeGratuit); } catch (_) {} }
       if (compte == null) { setState(() => _erreur = 'Essai indisponible pour le moment. Admin: cree UNE FOIS le code ${AppConfig.codeGratuit} dans Admin > Clients, puis reessaie.'); return; }
       final pr = await SharedPreferences.getInstance();
       if (!_gratuitActif || _gratuitExpire.isBefore(DateTime.now())) { _gratuitExpire = DateTime.now().add(const Duration(days: AppConfig.gratuitDureeJours)); await pr.setString('kc_gratuit_expire', _gratuitExpire.toIso8601String()); }
       await pr.setBool('kc_gratuit_actif', true);
+      final mc = await _storage.read(key: 'kc_mon_code'); if (mc != null) _codeCtrl.text = mc;
       setState(() { _compte = compte; _gratuitActif = true; _codeConnu = true; });
+      try { await VpnNativeBridge().demanderExemptionBatterie(); } catch (_) {}
       await vpn.connecter(IdentifiantsSsh(host: compte.sshHost, port: compte.sshPort, username: compte.sshUsername, password: compte.sshPassword, payloadHost: compte.payloadHost, payloadTemplate: compte.payloadTemplate));
     } catch (e) { setState(() => _erreur = 'Erreur gratuit: $e'); }
     finally { if (mounted) setState(() => _chargementLogin = false); }
@@ -75,6 +90,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
       final compte = await _clientApi.loginParCode(code: code);
       await _storage.write(key: _cleCode, value: code);
       setState(() { _compte = compte; _codeConnu = true; });
+      try { await VpnNativeBridge().demanderExemptionBatterie(); } catch (_) {}
       await vpn.connecter(IdentifiantsSsh(
         host: compte.sshHost,
         port: compte.sshPort,
@@ -96,7 +112,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
   Widget build(BuildContext context) {
     final vpn = context.watch<VpnService>();
     return Scaffold(
-      appBar: AppBar(title: const Text('KC-vpn')),
+      appBar: AppBar(title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('KC-vpn\u26a1\U0001f511', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 20)), Text('Rapidite, Securite et Fluidite', style: TextStyle(fontFamily: 'Georgia', fontStyle: FontStyle.italic, fontSize: 11, color: KCColors.textMuted))])),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
