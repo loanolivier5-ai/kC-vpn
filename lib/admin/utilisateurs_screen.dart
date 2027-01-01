@@ -246,40 +246,99 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
         leading: Icon(Icons.sim_card, color: couleur),
         title: Text(u.username),
         subtitle: Text(
-          '${u.payloadHost.isNotEmpty ? "CONNECT ${u.payloadHost} • " : ""}${u.code.isNotEmpty ? "Code: ${u.code} • " : ""}${u.traffic} Go • ${u.days} j • ${u.multiuser} appareil(s) • '
-          '${u.enable ? "actif" : "révoqué"}',
+          '${u.payloadHost.isNotEmpty ? "CONNECT ${u.payloadHost} - " : ""}${u.code.isNotEmpty ? "Code: ${u.code} - " : ""}${u.traffic} Go - ${u.days} j - ${u.multiuser} appareil(s) - ${u.enable ? "actif" : "revoque"}',
         ),
         trailing: PopupMenuButton<String>(
           onSelected: (action) async {
             if (action == 'info') {
-              await showDialog(context: context, builder: (c) => AlertDialog(
-                title: Text('Info - ${u.username}'),
-                content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Username: ${u.username}'),
-                  const SizedBox(height: 6),
-                  Text('Code: ${u.code}'),
-                  const SizedBox(height: 6),
-                  Text('Statut: ${u.enable ? 'Actif' : 'Revoque'}'),
-                  const SizedBox(height: 6),
-                  Text('CONNECT Host: ${u.payloadHost}'),
-                  const SizedBox(height: 6),
-                  Text('Payload Template: ${u.payloadTemplate.isEmpty ? '(vide)' : u.payloadTemplate}'),
-                  const SizedBox(height: 6),
-                  Text('Traffic: ${u.traffic} Go'),
-                  const SizedBox(height: 6),
-                  Text('Appareils max: ${u.multiuser}'),
-                  const SizedBox(height: 6),
-                  Text('Jours: ${u.days}'),
-                ])),
-                actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Fermer'))],
-              ));
+              await showDialog(
+                context: context,
+                builder: (c) => AlertDialog(
+                  title: Text('Info - ${u.username}'),
+                  content: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Username: ${u.username}'),
+                        Text('Code: ${u.code}'),
+                        Text('Statut: ${u.enable ? 'Actif' : 'Revoque'}'),
+                        Text('CONNECT Host: ${u.payloadHost}'),
+                        Text('Payload Template: ${u.payloadTemplate.isEmpty ? '(vide)' : u.payloadTemplate}'),
+                        Text('Traffic: ${u.traffic} Go'),
+                        Text('Appareils max: ${u.multiuser}'),
+                        Text('Jours: ${u.days}'),
+                      ],
+                    ),
+                  ),
+                  actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Fermer'))],
+                ),
+              );
               return;
             }
-            if (action == 'copier') { await Clipboard.setData(ClipboardData(text: u.code)); if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Code copie'))); return; }
-            if (action == 'modifier') { final ctrl = TextEditingController(text: u.payloadHost.isNotEmpty ? u.payloadHost : 'yamo.mtn.cm:80'); final ctrlTpl = TextEditingController(text: u.payloadTemplate); final ctrlMulti = TextEditingController(text: u.multiuser.toString()); final ctrlTraffic = TextEditingController(text: u.traffic.toString()); final ctrlDays = TextEditingController(text: u.days.toString()); final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(title: Text('Modifier ${u.username}'), content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [TextField(controller: ctrl, decoration: const InputDecoration(labelText: 'CONNECT Host')), TextField(controller: ctrlTpl, maxLines: 3, decoration: const InputDecoration(labelText: 'Payload Template')), TextField(controller: ctrlMulti, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Appareils max (multiuser)')), TextField(controller: ctrlTraffic, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Traffic Go')), TextField(controller: ctrlDays, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Jours'))])), actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annuler')), TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Enregistrer'))])); if (ok == true) { try { await _api.modifierPayloadHost(u.id, ctrl.text.trim()); if (ctrlTpl.text.trim().isNotEmpty) await _api.modifierPayloadTemplate(u.id, ctrlTpl.text.trim()); final m = int.tryParse(ctrlMulti.text.trim()); if (m != null && m != u.multiuser) await _api.modifierMultiuser(u.id, m); final tr = int.tryParse(ctrlTraffic.text.trim()); if (tr != null && tr != u.traffic) await _api.modifierTraffic(u.id, tr); final dj = int.tryParse(ctrlDays.text.trim()); if (dj != null && dj != u.days) await _api.modifierDays(u.id, dj); if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Modifié'))); } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Echec modification: $e'))); } } await _rafraichir(); return; }
+            if (action == 'copier') {
+              await Clipboard.setData(ClipboardData(text: u.code));
+              if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Code copie')));
+              return;
+            }
+            if (action == 'modifier') {
+              final ctrl = TextEditingController(text: u.payloadHost.isNotEmpty ? u.payloadHost : 'yamo.mtn.cm:80');
+              final ctrlTpl = TextEditingController(text: u.payloadTemplate);
+              final ctrlMulti = TextEditingController(text: u.multiuser.toString());
+              final ctrlTraffic = TextEditingController(text: u.traffic.toString());
+              final ctrlDays = TextEditingController(text: u.days.toString());
+              final ok = await showDialog<bool>(
+                context: context,
+                builder: (c) => AlertDialog(
+                  title: Text('Modifier ${u.username}'),
+                  content: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        TextField(controller: ctrl, decoration: const InputDecoration(labelText: 'CONNECT Host')),
+                        TextField(controller: ctrlTpl, maxLines: 3, decoration: const InputDecoration(labelText: 'Payload Template')),
+                        TextField(controller: ctrlMulti, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Appareils max (multiuser)')),
+                        TextField(controller: ctrlTraffic, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Traffic Go')),
+                        TextField(controller: ctrlDays, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Jours')),
+                      ],
+                    ),
+                  ),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annuler')),
+                    TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Enregistrer')),
+                  ],
+                ),
+              );
+              if (ok == true) {
+                try {
+                  await _api.modifierPayloadHost(u.id, ctrl.text.trim());
+                  if (ctrlTpl.text.trim().isNotEmpty) await _api.modifierPayloadTemplate(u.id, ctrlTpl.text.trim());
+                  final m = int.tryParse(ctrlMulti.text.trim());
+                  if (m != null && m != u.multiuser) await _api.modifierMultiuser(u.id, m);
+                  final tr = int.tryParse(ctrlTraffic.text.trim());
+                  if (tr != null && tr != u.traffic) await _api.modifierTraffic(u.id, tr);
+                  final dj = int.tryParse(ctrlDays.text.trim());
+                  if (dj != null && dj != u.days) await _api.modifierDays(u.id, dj);
+                  if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Modifie')));
+                } catch (e) {
+                  if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Echec modification: $e')));
+                }
+              }
+              await _rafraichir();
+              return;
             }
             if (action == 'supprimer') {
-              final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(title: Text('Supprimer ${u.username} ?'), content: const Text('Suppression definitive du user SSH + code.'), actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annuler')), TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Supprimer'))]));
+              final ok = await showDialog<bool>(
+                context: context,
+                builder: (c) => AlertDialog(
+                  title: Text('Supprimer ${u.username} ?'),
+                  content: const Text('Suppression definitive du user SSH + code.'),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annuler')),
+                    TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Supprimer')),
+                  ],
+                ),
+              );
               if (ok == true) await _api.supprimer(u.id);
             }
             if (action == 'revoquer') await _api.revoquer(u.id);
@@ -290,11 +349,11 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
             const PopupMenuItem(value: 'info', child: Text('Info')),
             const PopupMenuItem(value: 'copier', child: Text('Copier le code')),
             const PopupMenuItem(value: 'modifier', child: Text('Modifier')),
-            const PopupMenuItem(value: 'supprimer', child: Text('Supprimer l utilisateur')),
+            const PopupMenuItem(value: 'supprimer', child: Text("Supprimer l utilisateur")),
             if (u.enable)
-              const PopupMenuItem(value: 'revoquer', child: Text('Révoquer'))
+              const PopupMenuItem(value: 'revoquer', child: Text('Revoquer'))
             else
-              const PopupMenuItem(value: 'derevoquer', child: Text('Dé-révoquer')),
+              const PopupMenuItem(value: 'derevoquer', child: Text('De-revoquer')),
           ],
         ),
       ),
