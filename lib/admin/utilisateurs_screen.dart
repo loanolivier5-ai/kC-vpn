@@ -23,6 +23,7 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
   bool _chargement = false;
   String? _erreur;
   List<UtilisateurShahan> _utilisateurs = [];
+  int _multiuserCreation = 1;
 
   Future<void> _seConnecter() async {
     setState(() {
@@ -135,7 +136,7 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
         username: usernameCtrl.text.trim(),
         password: passwordCtrl.text,
         traffic: forfaitChoisi.volumeGo.toInt(),
-        multiuser: 1,
+        multiuser: _multiuserCreation,
         days: forfaitChoisi.dureeJours,
         payloadHost: payloadCtrl.text.trim().isEmpty ? 'yamo.mtn.cm:80' : payloadCtrl.text.trim(),
         payloadTemplate: payloadTemplateCtrl.text.trim(),
@@ -275,12 +276,7 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
               return;
             }
             if (action == 'copier') { await Clipboard.setData(ClipboardData(text: u.code)); if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Code copie'))); return; }
-            if (action == 'modifier') {
-              final ctrl = TextEditingController(text: u.payloadHost.isNotEmpty ? u.payloadHost : 'yamo.mtn.cm:80');
-              final ctrlTpl = TextEditingController(text: u.payloadTemplate);
-              final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(title: Text('Modifier ${u.username}'), content: Column(mainAxisSize: MainAxisSize.min, children: [TextField(controller: ctrl, decoration: const InputDecoration(labelText: 'CONNECT Host')), TextField(controller: ctrlTpl, maxLines: 3, decoration: const InputDecoration(labelText: 'Payload Template'))]), actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annuler')), TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Enregistrer'))]));
-              if (ok == true) { try { await _api.modifierPayloadHost(u.id, ctrl.text.trim()); if (ctrlTpl.text.trim().isNotEmpty) await _api.modifierPayloadTemplate(u.id, ctrlTpl.text.trim()); } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Echec modification: $e'))); } }
-              await _rafraichir(); return;
+            if (action == 'modifier') { final ctrl = TextEditingController(text: u.payloadHost.isNotEmpty ? u.payloadHost : 'yamo.mtn.cm:80'); final ctrlTpl = TextEditingController(text: u.payloadTemplate); final ctrlMulti = TextEditingController(text: u.multiuser.toString()); final ctrlTraffic = TextEditingController(text: u.traffic.toString()); final ctrlDays = TextEditingController(text: u.days.toString()); final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(title: Text('Modifier ${u.username}'), content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [TextField(controller: ctrl, decoration: const InputDecoration(labelText: 'CONNECT Host')), TextField(controller: ctrlTpl, maxLines: 3, decoration: const InputDecoration(labelText: 'Payload Template')), TextField(controller: ctrlMulti, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Appareils max (multiuser)')), TextField(controller: ctrlTraffic, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Traffic Go')), TextField(controller: ctrlDays, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Jours'))])), actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annuler')), TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Enregistrer'))])); if (ok == true) { try { await _api.modifierPayloadHost(u.id, ctrl.text.trim()); if (ctrlTpl.text.trim().isNotEmpty) await _api.modifierPayloadTemplate(u.id, ctrlTpl.text.trim()); final m = int.tryParse(ctrlMulti.text.trim()); if (m != null && m != u.multiuser) await _api.modifierMultiuser(u.id, m); final tr = int.tryParse(ctrlTraffic.text.trim()); if (tr != null && tr != u.traffic) await _api.modifierTraffic(u.id, tr); final dj = int.tryParse(ctrlDays.text.trim()); if (dj != null && dj != u.days) await _api.modifierDays(u.id, dj); if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Modifié'))); } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Echec modification: $e'))); } } await _rafraichir(); return; }
             }
             if (action == 'supprimer') {
               final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(title: Text('Supprimer ${u.username} ?'), content: const Text('Suppression definitive du user SSH + code.'), actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annuler')), TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Supprimer'))]));
