@@ -89,5 +89,18 @@ class KcVpnService : VpnService() {
         try { vpnInterface?.close() } catch (t: Throwable) { Log.e(TAG, "close failed", t) }
         finally { vpnInterface = null; try { stopForeground(STOP_FOREGROUND_REMOVE) } catch (_: Throwable) {}; stopSelf() }
     }
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        // Swipe des recents : NE PAS couper le tunnel, relancer en foreground
+        journal("onTaskRemoved: maintien tunnel")
+        try { promoteForegroundSafe() } catch (_: Throwable) {}
+        val i = Intent(this, KcVpnService::class.java).apply { action = ACTION_CONNECTER }
+        try { startService(i) } catch (_: Throwable) {}
+        super.onTaskRemoved(rootIntent)
+    }
+    override fun onRevoke() {
+        journal("onRevoke: VPN revoque, arret propre")
+        arreterTunnel()
+        super.onRevoke()
+    }
     override fun onDestroy() { arreterTunnel(); super.onDestroy() }
 }

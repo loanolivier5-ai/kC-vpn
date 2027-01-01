@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../theme/app_theme.dart';
 import '../services/vpn_service.dart';
 import '../services/client_api_service.dart';
@@ -23,11 +24,14 @@ class _AccueilScreenState extends State<AccueilScreen> {
   bool _chargementLogin = false;
   String? _erreur;
   CompteSsh? _compte;
+  bool _gratuitActif = false;
+  DateTime _gratuitExpire = DateTime.now().add(const Duration(days: 13));
 
   @override
   void initState() {
     super.initState();
     _chargerCodeEnregistre();
+    _chargerGratuit();
   }
 
   Future<void> _chargerCodeEnregistre() async {
@@ -38,6 +42,27 @@ class _AccueilScreenState extends State<AccueilScreen> {
     }
   }
 
+  Future<void> _chargerGratuit() async {
+    final pr = await SharedPreferences.getInstance();
+    final exp = pr.getString('kc_gratuit_expire');
+    if (!mounted) return;
+    setState(() { _gratuitActif = pr.getBool('kc_gratuit_actif') ?? false; if (exp != null) _gratuitExpire = DateTime.tryParse(exp) ?? _gratuitExpire; if (_gratuitExpire.isBefore(DateTime.now())) _gratuitActif = false; });
+  }
+  Future<void> _activerGratuit(VpnService vpn) async {
+    if (vpn.status == KCVpnStatus.connecte) { vpn.deconnecter(); return; }
+    setState(() { _chargementLogin = true; _erreur = null; });
+    try {
+      CompteSsh? compte = _compte;
+      if (compte == null) { try { compte = await _clientApi.loginParCode(code: 'KC-GRATUIT'); } catch (_) {} }
+      if (compte == null) { setState(() => _erreur = 'Compte gratuit MTN pas encore cree. Admin: creer code KC-GRATUIT (500 Mo/jour, 13 jours).'); return; }
+      final pr = await SharedPreferences.getInstance();
+      if (!_gratuitActif || _gratuitExpire.isBefore(DateTime.now())) { _gratuitExpire = DateTime.now().add(const Duration(days: 13)); await pr.setString('kc_gratuit_expire', _gratuitExpire.toIso8601String()); }
+      await pr.setBool('kc_gratuit_actif', true);
+      setState(() { _compte = compte; _gratuitActif = true; _codeConnu = true; });
+      await vpn.connecter(IdentifiantsSsh(host: compte.sshHost, port: compte.sshPort, username: compte.sshUsername, password: compte.sshPassword, payloadHost: compte.payloadHost, payloadTemplate: compte.payloadTemplate));
+    } catch (e) { setState(() => _erreur = 'Erreur gratuit: $e'); }
+    finally { if (mounted) setState(() => _chargementLogin = false); }
+  }
   Future<void> _connecterVpn(VpnService vpn) async {
     final code = _codeCtrl.text.trim().toUpperCase();
     if (code.isEmpty) {
@@ -75,7 +100,9 @@ class _AccueilScreenState extends State<AccueilScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            if (!_codeConnu) _carteCode(context),
+            _carteForfaitGratuit(context, vpn),
+              const SizedBox(height: 16),
+              if (!_codeConnu) _carteCode(context),
             if (_codeConnu) ...[
               _carteStatutEtBouton(context, vpn),
               const SizedBox(height: 16),
@@ -91,6 +118,23 @@ class _AccueilScreenState extends State<AccueilScreen> {
     );
   }
 
+  Widget _carteForfaitGratuit(BuildContext context, VpnService vpn) {
+    final consommeMo = vpn.totalMoDownAujourdhui + vpn.totalMoUpAujourdhui;
+    final restantMo = (500 - consommeMo).clamp(0, 500).toDouble();
+    final connecte = vpn.status == KCVpnStatus.connecte;
+    final exp = '${_gratuitExpire.day.toString().padLeft(2,'0')}/${_gratuitExpire.month.toString().padLeft(2,'0')}/${_gratuitExpire.year}';
+    return Card(color: Colors.orange.shade50, child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('MTN', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)), Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), decoration: BoxDecoration(color: Colors.green, borderRadius: BorderRadius.circular(12)), child: Text(_gratuitActif ? 'FORFAIT - ACTIF' : 'GRATUIT', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)))]),
+      const SizedBox(height: 4), const Text('500 MB  -  13 jours  -  SSH + Proxy  -  Sans achat'),
+      const SizedBox(height: 8), const Text('Volume total: 500 MB / jour'),
+      Text('Consomme aujourd\'hui: ${consommeMo.toStringAsFixed(1)} Mo'),
+      Text('Restant: ${restantMo.toStringAsFixed(1)} Mo', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green)),
+      Text('Expiration: ~ $exp'),
+      const SizedBox(height: 12), SizedBox(width: double.infinity, child: ElevatedButton(onPressed: _chargementLogin ? null : () => _activerGratuit(vpn), child: Text(connecte ? 'DESACTIVER' : 'Activer les Go'))),
+      if (_erreur != null) ...[const SizedBox(height: 8), Text(_erreur!, style: const TextStyle(color: Colors.red))],
+      const SizedBox(height: 4), const Text('SIM MTN utilisable tous les jours, 500 Mo/jour, sans achat.', style: TextStyle(color: Colors.grey, fontSize: 12)),
+    ])));
+  }
   Widget _carteCode(BuildContext context) {
     return Card(
       child: Padding(
