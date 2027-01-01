@@ -94,7 +94,7 @@ class VpnService extends ChangeNotifier {
         tpl = 'GET / HTTP/1.1[crlf]Host: [host][crlf][crlf]CONNECT [host_port] HTTP/1.1[crlf]Host: [host][crlf]Connection: Keep-Alive[crlf][crlf]';
       }
       final payload = tpl
-          .replaceAll('[host_port]', '${identifiants.host}:${identifiants.port}')
+          .replaceAll('[host_port]', '${identifiants.host}:80')
           .replaceAll('[host]', identifiants.payloadHost)
           .replaceAll('[crlf]', crlf)
           .replaceAll('[lf]', String.fromCharCodes([10]));
@@ -103,8 +103,7 @@ class VpnService extends ChangeNotifier {
           ? int.tryParse(identifiants.payloadHost.split(':').last) ?? 80
           : 80;
       final s = await Socket.connect(proxyHost, proxyPort, timeout: const Duration(seconds: 5));
-      s.write(payload);
-      await s.first.timeout(const Duration(seconds: 5));
+      await Future.delayed(const Duration(milliseconds: 300));
       s.destroy();
     } catch (_) {
       // Silence : même si le ping échoue, on continue vers CONNECT
@@ -128,7 +127,7 @@ class VpnService extends ChangeNotifier {
           final raw = await Socket.connect(proxyHost, proxyPort, timeout: const Duration(seconds: 10));
           var tplPre = identifiants.payloadTemplate.trim();
           if (tplPre.isEmpty) { tplPre = 'GET / HTTP/1.1[crlf]Host: [host][crlf][crlf]CONNECT [host_port] HTTP/1.1[crlf]Host: [host][crlf]Connection: Keep-Alive[crlf][crlf]'; }
-          final sshHostPortPre = '${identifiants.host}:${identifiants.port}';
+          final sshHostPortPre = '${identifiants.host}:80';
           var payload = tplPre.replaceAll('[host_port]', sshHostPortPre).replaceAll('[ssh_host]', identifiants.host).replaceAll('[ssh_port]', identifiants.port.toString()).replaceAll('[host]', identifiants.payloadHost).replaceAll('[crlf]', crlf).replaceAll('[lf]', String.fromCharCodes([10])).replaceAll('[port]', identifiants.payloadHost.contains(':') ? identifiants.payloadHost.split(':').last : '443').replaceAll('[host_only]', identifiants.payloadHost.split(':').first);
           final server = await ServerSocket.bind('127.0.0.1', 0);
           _tunnelServer = server;
@@ -141,7 +140,7 @@ class VpnService extends ChangeNotifier {
                 buf.addAll(data);
                 final s = utf8.decode(buf, allowMalformed: true);
                 // Payload double NPV = 2 requêtes -> attendre 2x CRLFCRLF
-                final nbRequetes = payload.split(crlf + crlf).where((e) => e.trim().isNotEmpty).length;
+                final nbRequetes = 1; // NPV: 1 seule reponse 200, puis banniere SSH
                 var idx = -1;
                 var pos = 0;
                 for (var i = 0; i < nbRequetes; i++) { final j = s.indexOf(crlf + crlf, pos); if (j < 0) return; idx = j; pos = j + 4; }
