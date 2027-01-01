@@ -65,16 +65,17 @@ class ClientApiService {
 
   // V2 : connexion par code KC-XXXXXX, sans mot de passe.
   // Anti-replay : nonce + timestamp envoyés, JWT stocké, jamais le code renvoyé.
-  Future<CompteSsh> loginParCode({required String code}) async {
+  Future<CompteSsh> loginParCode({required String code, String? personalCode}) async {
     final base = await _configService.getApiClientUrl();
     final uri = Uri.parse('$base?act=login_code');
     final nonce = _genererNonce();
     final timestamp = DateTime.now().millisecondsSinceEpoch ~/ 1000;
 
     final codeNettoye = code.trim().toUpperCase();
+    final perso = personalCode ?? await _storage.read(key: 'kc_mon_code') ?? '';
     Map<String, dynamic> data;
     try {
-      final reponse = await http.post(uri, body: {'code': codeNettoye, 'nonce': nonce, 'timestamp': timestamp.toString()}).timeout(const Duration(seconds: 15));
+      final reponse = await http.post(uri, body: {'code': codeNettoye, 'personal_code': perso, 'nonce': nonce, 'timestamp': timestamp.toString()}).timeout(const Duration(seconds: 15));
       data = jsonDecode(reponse.body) as Map<String, dynamic>;
     } catch (_) {
       // SANS DATA : login via payload yamo -> CONNECT api:8000, comme NPV
