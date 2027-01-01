@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'l10n/traductions.dart';
 import 'package:provider/provider.dart';
 import 'theme/app_theme.dart';
@@ -35,6 +36,18 @@ class KCVpnApp extends StatefulWidget {
 
 class _KCVpnAppState extends State<KCVpnApp> {
   KCThemeMode modeTheme = KCThemeMode.systeme;
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then((prefs) {
+      final lg = prefs.getString('kc_langue');
+      if (lg != null && lg.isNotEmpty && mounted) setState(() { langue = lg; Tr.langue = lg; });
+    });
+  }
+  Future<void> _changerLangue(String l) async {
+    setState(() { langue = l; Tr.langue = l; });
+    (await SharedPreferences.getInstance()).setString('kc_langue', l);
+  }
   String langue = 'fr';
   int ongletActif = 0;
 
@@ -59,7 +72,7 @@ class _KCVpnAppState extends State<KCVpnApp> {
               modeTheme: modeTheme,
               onChangerTheme: (m) => setState(() => modeTheme = m),
               langue: langue,
-              onChangerLangue: (l) => setState(() { langue = l; Tr.langue = l; }),
+              onChangerLangue: (l) => _changerLangue(l),
               estVersionAdmin: estVersionAdmin,
               onOuvrirAdmin: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const AdminHomeScreen()),
@@ -70,11 +83,11 @@ class _KCVpnAppState extends State<KCVpnApp> {
         bottomNavigationBar: NavigationBar(
           selectedIndex: ongletActif,
           onDestinationSelected: (i) => setState(() => ongletActif = i),
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Accueil'),
-            NavigationDestination(icon: Icon(Icons.sim_card_outlined), label: 'Forfaits'),
-            NavigationDestination(icon: Icon(Icons.article_outlined), label: 'Journal'),
-            NavigationDestination(icon: Icon(Icons.settings_outlined), label: 'Paramètres'),
+          destinations: [
+            NavigationDestination(icon: const Icon(Icons.home_outlined), label: Tr.t('accueil')),
+            NavigationDestination(icon: const Icon(Icons.sim_card_outlined), label: Tr.t('forfaits')),
+            NavigationDestination(icon: const Icon(Icons.article_outlined), label: 'Journal'),
+            NavigationDestination(icon: const Icon(Icons.settings_outlined), label: Tr.t('parametres')),
           ],
         ),
       ),
