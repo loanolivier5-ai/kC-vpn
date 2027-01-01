@@ -214,7 +214,12 @@ class VpnService extends ChangeNotifier {
       status = KCVpnStatus.connecte;
       LogService.instance.add('Connecté');
       _demarrerCourbeTemps();
-      try { await VpnNativeBridge().demarrer(port: portProxySocksLocal); } catch (_) {}
+      try {
+        final ok = await VpnNativeBridge().demarrer(port: portProxySocksLocal);
+        LogService.instance.add(ok ? 'VPN -> TUN démarré' : 'VPN -> refusé par Android');
+      } catch (e) {
+        LogService.instance.add('VPN -> natif manquant: $e');
+      }
       client.done.then((_) {
         if (status == KCVpnStatus.connecte) {
           status = KCVpnStatus.deconnecte;
