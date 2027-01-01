@@ -133,7 +133,7 @@ Future<Uri> _uri(String act) async {
       final uri = await _uri('list');
       var reponse = await http.get(uri, headers: await _entetes()).timeout(const Duration(seconds: 15));
       var data = _decoder(reponse, uri.toString());
-      if (data['ok'] == false) { if (await _reloginSilencieux()) { reponse = await http.get(uri, headers: await _entetes()).timeout(const Duration(seconds: 15)); data = _decoder(reponse, uri.toString()); } if (data['ok'] == false) throw ErreurAdminApi(type: TypeErreurAdmin.identifiants, message: 'Session admin expiree, reconnecte-toi en admin (email + mot de passe).', url: uri.toString());
+      if (data['ok'] == false) { if (await _reloginSilencieux()) { reponse = await http.get(uri, headers: await _entetes()).timeout(const Duration(seconds: 15)); data = _decoder(reponse, uri.toString()); } if (data['ok'] == false) throw ErreurAdminApi(type: TypeErreurAdmin.identifiants, message: 'Session admin expiree, reconnecte-toi en admin (email + mot de passe).', url: uri.toString()); }
       final brut = data['users'];
       if (brut == null) throw ErreurAdminApi(type: TypeErreurAdmin.serveur, message: 'Serveur sans liste users (reponse: ${data.keys.join(',')}).', url: uri.toString());
       if (brut is! List) throw ErreurAdminApi(type: TypeErreurAdmin.serveur, message: 'Serveur a renvoye users non-liste.', url: uri.toString());
