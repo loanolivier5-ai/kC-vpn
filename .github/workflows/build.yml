@@ -39,7 +39,7 @@ jobs:
           mt = m.read_text()
           if "WAKE_LOCK" not in mt:
               mt = mt.replace("<application", '<uses-permission android:name="android.permission.WAKE_LOCK" />\n    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application', 1)
-        if "FOREGROUND_SERVICE" not in mt:
+          if "FOREGROUND_SERVICE" not in mt:
               mt = mt.replace("<application", "<uses-permission android:name=\"android.permission.FOREGROUND_SERVICE\" />\n    <application", 1)
           if "usesCleartextTraffic" not in mt:
               mt = mt.replace("<application", '<application android:usesCleartextTraffic="true" android:networkSecurityConfig="@xml/network_security_config"', 1)
