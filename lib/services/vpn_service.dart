@@ -55,6 +55,11 @@ class VpnService extends ChangeNotifier {
 
   final List<PointVitesse> historiqueSession = [];
   Timer? _timerCourbe;
+  Timer? _watchdogTimer;
+  List<int>? _statsPrecedentesWatchdog;
+  int _statsFigees = 0;
+  int _tentativesReconnect = 0;
+  bool _reconnexionEnCours = false;
   DateTime _jourCourant = DateTime.now();
 
   // --- Getters utilisés par partage_screen.dart + accueil_screen.dart ---
@@ -139,6 +144,7 @@ class VpnService extends ChangeNotifier {
           final proxyHost = identifiants.payloadHost.split(':').first;
           final proxyPort = identifiants.payloadHost.contains(':') ? int.tryParse(identifiants.payloadHost.split(':').last) ?? 80 : 80;
           final raw = await Socket.connect(proxyHost, proxyPort, timeout: const Duration(seconds: 10));
+                      try { raw.setOption(SocketOption.tcpNoDelay, true); } catch (_) {}
           LogService.instance.add('Proxy -> connecté');
           var tplPre = identifiants.payloadTemplate.trim();
           if (tplPre.isEmpty) { tplPre = 'GET / HTTP/1.1[crlf]Host: [host][crlf][crlf]CONNECT [host_port] HTTP/1.1[crlf]Host: [host][crlf]Connection: Keep-Alive[crlf][crlf]'; }
@@ -226,6 +232,7 @@ class VpnService extends ChangeNotifier {
       status = KCVpnStatus.connecte; try { SharedPreferences.getInstance().then((pr) => pr.setBool('kc_etait_connecte', true)); } catch (_) {};
       LogService.instance.add('Connecté');
       _demarrerCourbeTemps();
+      _demarrerWatchdog();
       try {
         final ok = await VpnNativeBridge().demarrer(port: portProxySocksLocal);
         LogService.instance.add(ok ? 'VPN -> TUN démarré' : 'VPN -> refusé par Android');
@@ -242,9 +249,13 @@ class VpnService extends ChangeNotifier {
       } catch (e) {
         LogService.instance.add('VPN -> natif manquant: $e');
       }
-      client.done.then((_) {
+      client.done.then((_) async {
         if (status == KCVpnStatus.connecte) {
           status = KCVpnStatus.deconnecte;
+          try { await VpnNativeBridge().arreter(); } catch (_) {} // Kill-switch : pas de fuite en direct
+          _watchdogTimer?.cancel();
+          await _tentativeReconnect("ssh mort");
+          if (status == KCVpnStatus.connecte) return; // Reconnect reussi : ne pas ecraser la nouvelle session
           vitesseDownKoS = 0;
           vitesseUpKoS = 0;
           _timerCourbe?.cancel();
@@ -327,7 +338,42 @@ class VpnService extends ChangeNotifier {
     }
   }
 
-  Future<void> deconnecter() async {
+
+  void _demarrerWatchdog() {
+    _watchdogTimer?.cancel();
+    _statsFigees = 0; _tentativesReconnect = 0;
+    _watchdogTimer = Timer.periodic(const Duration(seconds: 20), (_) async {
+      if (status != KCVpnStatus.connecte || _reconnexionEnCours) return;
+      try {
+        final s = await VpnNativeBridge().stats();
+        if (s.length >= 4) {
+          if (_statsPrecedentesWatchdog != null && s[1] == _statsPrecedentesWatchdog![1] && s[3] == _statsPrecedentesWatchdog![3]) {
+            _statsFigees++;
+            LogService.instance.add('Watchdog: stats figees x$_statsFigees');
+            if (_statsFigees >= 2) { _statsFigees = 0; await _tentativeReconnect('stats figees'); }
+          } else { _statsFigees = 0; }
+          _statsPrecedentesWatchdog = List<int>.from(s);
+        }
+      } catch (_) {}
+    });
+  }
+  Future<void> _tentativeReconnect(String raison) async {
+    if (_reconnexionEnCours) return;
+    final id = _dernierIdentifiants;
+    if (id == null) return;
+    if (_tentativesReconnect >= 5) { LogService.instance.add('Watchdog: abandon apres 5 essais ($raison)'); return; }
+    _reconnexionEnCours = true; _tentativesReconnect++;
+    try {
+      LogService.instance.add('Watchdog: reconnect ${_tentativesReconnect}/5 ($raison)');
+      final delai = Duration(seconds: 2 * _tentativesReconnect);
+      await deconnecter();
+      await Future.delayed(delai);
+      if (status == KCVpnStatus.deconnecte) await connecter(id);
+      if (status == KCVpnStatus.connecte) _tentativesReconnect = 0;
+    } catch (e) { LogService.instance.add('Watchdog: reconnect echec: $e'); }
+    finally { _reconnexionEnCours = false; }
+  }
+  Future<void> deconnecter() async { _watchdogTimer?.cancel(); _statsFigees = 0;
     try { (await SharedPreferences.getInstance()).setBool('kc_etait_connecte', false); } catch (_) {}
     await _nettoyer();
     status = KCVpnStatus.deconnecte;

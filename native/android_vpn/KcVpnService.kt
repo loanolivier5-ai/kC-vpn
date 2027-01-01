@@ -8,6 +8,7 @@ import android.content.pm.ServiceInfo
 import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
+import android.os.PowerManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import java.io.File
@@ -21,6 +22,7 @@ class KcVpnService : VpnService() {
         const val ACTION_DECONNECTER = "com.kcvpn.app.DECONNECTER"
     }
     private var vpnInterface: ParcelFileDescriptor? = null
+    private var wakeLock: PowerManager.WakeLock? = null
     @Volatile private var running = false
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -77,6 +79,7 @@ class KcVpnService : VpnService() {
             try { builder.addDisallowedApplication(packageName) } catch (t: Throwable) { Log.e(TAG, "addDisallowed skipped", t) }
             val pfd = builder.establish() ?: run { journal("establish: null (permission VPN)"); return false }
             journal("establish: OK")
+                try { val pm = getSystemService(PowerManager::class.java); wakeLock = pm?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "KCVPN::Tunnel"); wakeLock?.acquire(10*60*60*1000L) } catch (_: Throwable) {}
             vpnInterface = pfd
             val ok = TProxyBridge.demarrerSafe(ecrireConfig(socksPort), pfd.fd)
             running = ok; ok
@@ -85,6 +88,7 @@ class KcVpnService : VpnService() {
 
     private fun arreterTunnel() {
         running = false
+        try { wakeLock?.let { if (it.isHeld) it.release() } } catch (_: Throwable) {}; wakeLock = null
         TProxyBridge.arreterSafe()
         try { vpnInterface?.close() } catch (t: Throwable) { Log.e(TAG, "close failed", t) }
         finally { vpnInterface = null; try { stopForeground(STOP_FOREGROUND_REMOVE) } catch (_: Throwable) {}; stopSelf() }
