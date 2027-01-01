@@ -39,7 +39,7 @@ class UtilisateurShahan {
   static int _toInt(dynamic v) { if (v is num) return v.toInt(); if (v is String) return int.tryParse(v) ?? 0; return 0; }
   factory UtilisateurShahan.fromJson(Map<String, dynamic> j) => UtilisateurShahan(
         id: _toInt(j['id']),
-        username: j['username'] as String,
+        username: (j['username'] as String?) ?? 'sans-nom',
         traffic: _toInt(j['traffic']),
         multiuser: _toInt(j['multiuser']) == 0 ? 1 : _toInt(j['multiuser']),
         days: _toInt(j['days']),
@@ -118,8 +118,11 @@ class AdminApiService {
       final uri = await _uri('list');
       final reponse = await http.get(uri, headers: _entetes).timeout(const Duration(seconds: 15));
       final data = _decoder(reponse, uri.toString());
-      final liste = (data['users'] as List).cast<Map<String, dynamic>>();
-      return liste.map(UtilisateurShahan.fromJson).toList();
+      if (data['ok'] == false) throw ErreurAdminApi(type: TypeErreurAdmin.identifiants, message: 'Session admin expiree, reconnecte-toi en admin (email + mot de passe).', url: uri.toString());
+      final brut = data['users'];
+      if (brut == null) throw ErreurAdminApi(type: TypeErreurAdmin.serveur, message: 'Serveur sans liste users (reponse: ${data.keys.join(',')}).', url: uri.toString());
+      if (brut is! List) throw ErreurAdminApi(type: TypeErreurAdmin.serveur, message: 'Serveur a renvoye users non-liste.', url: uri.toString());
+      return brut.whereType<Map<String, dynamic>>().map(UtilisateurShahan.fromJson).toList();
     } on ErreurAdminApi { rethrow; }
     catch (e) { throw ErreurAdminApi(type: TypeErreurAdmin.reseau, message: 'Liste impossible : $e'); }
   }

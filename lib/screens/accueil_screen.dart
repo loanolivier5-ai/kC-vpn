@@ -195,14 +195,34 @@ class _AccueilScreenState extends State<AccueilScreen> {
   }
 
   Widget _carteCourbes(BuildContext context, VpnService vpn) {
+    final hist = vpn.historiqueSession;
+    final last60 = hist.length > 60 ? hist.sublist(hist.length - 60) : hist;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('↓ ${vpn.debitDownReel.toStringAsFixed(0)} Ko/s'),
-            Text('↑ ${vpn.debitUpReel.toStringAsFixed(0)} Ko/s'),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('↓ ${vpn.debitDownReel.toStringAsFixed(0)} Ko/s', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green)),
+                Text('↑ ${vpn.debitUpReel.toStringAsFixed(0)} Ko/s', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.blue)),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(last60.isEmpty ? 'En attente de trafic - lance un telechargement / TikTok' : 'Temps reel - 60 dernieres secondes', style: const TextStyle(color: Colors.grey, fontSize: 12)),
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 90,
+              width: double.infinity,
+              child: CustomPaint(painter: _CourbePainter(last60)),
+            ),
+            const SizedBox(height: 4),
+            const Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+              Text('60s', style: TextStyle(color: Colors.grey, fontSize: 11)),
+              Text('maintenant', style: TextStyle(color: Colors.grey, fontSize: 11)),
+            ]),
           ],
         ),
       ),
@@ -224,4 +244,44 @@ class _AccueilScreenState extends State<AccueilScreen> {
       ),
     );
   }
+
+}
+
+class _CourbePainter extends CustomPainter {
+  final List<dynamic> points;
+  _CourbePainter(this.points);
+  double _down(dynamic p) {
+    try { final v = (p as dynamic).koParSecondeDown; if (v is num) return v.toDouble(); } catch (_) {}
+    return 0;
+  }
+  double _up(dynamic p) {
+    try { final v = (p as dynamic).koParSecondeUp; if (v is num) return v.toDouble(); } catch (_) {}
+    return 0;
+  }
+  @override
+  void paint(Canvas canvas, Size size) {
+    final axe = Paint()..color = Colors.grey.withOpacity(0.3)..strokeWidth = 1;
+    canvas.drawLine(Offset(0, size.height), Offset(size.width, size.height), axe);
+    if (points.length < 2) {
+      final txt = TextPainter(text: const TextSpan(text: 'Pas encore de donnees', style: TextStyle(color: Colors.grey, fontSize: 12)), textDirection: TextDirection.ltr)..layout();
+      txt.paint(canvas, Offset(size.width / 2 - 60, size.height / 2 - 8));
+      return;
+    }
+    final downs = points.map(_down).toList();
+    final ups = points.map(_up).toList();
+    final maxV = [...downs, ...ups].fold<double>(1, (a, b) => b > a ? b : a);
+    void trace(List<double> vals, Color c) {
+      final path = Path();
+      for (var i = 0; i < vals.length; i++) {
+        final x = size.width * i / (vals.length - 1);
+        final y = size.height - (vals[i] / maxV) * (size.height - 6);
+        if (i == 0) path.moveTo(x, y); else path.lineTo(x, y);
+      }
+      canvas.drawPath(path, Paint()..color = c..strokeWidth = 2..style = PaintingStyle.stroke);
+    }
+    trace(downs, Colors.green);
+    trace(ups, Colors.blue);
+  }
+  @override
+  bool shouldRepaint(covariant _CourbePainter old) => old.points.length != points.length;
 }

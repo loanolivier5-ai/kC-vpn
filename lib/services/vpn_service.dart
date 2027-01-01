@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'log_service.dart';
 
 enum KCVpnStatus { deconnecte, connexionEnCours, connecte, erreur }
@@ -215,7 +216,7 @@ class VpnService extends ChangeNotifier {
         }
       }
       if (lastErr != null) throw lastErr;
-      status = KCVpnStatus.connecte;
+      status = KCVpnStatus.connecte; try { SharedPreferences.getInstance().then((pr) => pr.setBool('kc_etait_connecte', true)); } catch (_) {};
       LogService.instance.add('Connecté');
       _demarrerCourbeTemps();
       try {
@@ -285,6 +286,18 @@ class VpnService extends ChangeNotifier {
 
   /// Appele quand tu reviens dans l'app (resumed).
   /// Si stats natives figees 2s alors que status=connecte -> tunnel mort, Dart mort.
+  /// Au retour dans l'app : si on etait connecte avant kill / fond, on relance avec les derniers identifiants.
+  Future<bool> reconnecterSiDeconnecte() async {
+    if (estConnecte || status == KCVpnStatus.connexionEnCours) return false;
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool('kc_etait_connecte') != true) return false;
+    final id = _dernierIdentifiants;
+    if (id == null) return false;
+    LogService.instance.add('Retour app - reconnexion auto...');
+    await connecter(id);
+    return estConnecte;
+  }
+
   Future<bool> reconnecterSiFige() async {
     if (!estConnecte) return false;
     final id = _dernierIdentifiants;
@@ -308,6 +321,7 @@ class VpnService extends ChangeNotifier {
   }
 
   Future<void> deconnecter() async {
+    try { (await SharedPreferences.getInstance()).setBool('kc_etait_connecte', false); } catch (_) {}
     await _nettoyer();
     status = KCVpnStatus.deconnecte;
     vitesseDownKoS = 0;

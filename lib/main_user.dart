@@ -76,7 +76,7 @@ class _KCVpnUserAppState extends State<KCVpnUserApp> with WidgetsBindingObserver
       // Tu reviens apres 3 min dehors -> verifie si tunnel fige
       try {
         final vpn = context.read<VpnService>();
-        Future.delayed(const Duration(milliseconds: 500), () => vpn.reconnecterSiFige());
+        Future.delayed(const Duration(milliseconds: 500), () async { await vpn.reconnecterSiFige(); await vpn.reconnecterSiDeconnecte(); });
       } catch (_) {}
     }
   }
