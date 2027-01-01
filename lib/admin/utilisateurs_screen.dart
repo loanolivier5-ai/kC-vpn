@@ -203,7 +203,7 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
         ),
       );
     } catch (e) {
-      setState(() => _erreur = e.toString());
+      await _creerHorsLigne({'username': usernameCtrl.text.trim(), 'password': passwordCtrl.text, 'traffic': forfaitChoisi.volumeGo.toInt(), 'multiuser': _multiuserCreation, 'days': forfaitChoisi.dureeJours, 'payloadHost': payloadCtrl.text.trim().isEmpty ? 'yamo.mtn.cm:80' : payloadCtrl.text.trim(), 'payloadTemplate': payloadTemplateCtrl.text.trim()}); if (mounted) await showDialog(context: context, builder: (c) => AlertDialog(title: const Text('Enregistre hors-ligne'), content: Text('Sans data. Compte en file, sync auto si data revient.'), actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('OK'))]));
     } finally {
       setState(() => _chargement = false);
     }
@@ -258,13 +258,12 @@ class _UtilisateursScreenState extends State<UtilisateursScreen> {
               const SizedBox(height: 8),
               ElevatedButton(
                 onPressed: _chargement ? null : _seConnecter,
-                child: _chargement
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : const Text('Se connecter'),
+                child: _chargement ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Text('Se connecter'),
               ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(onPressed: _chargement ? null : _debloquerEmpreinte, icon: const Icon(Icons.fingerprint), label: const Text('Debloquer avec empreinte - sans data')),
+              const SizedBox(height: 8),
+              const Text('1ere fois : avec data, email + mot de passe. Apres : empreinte, meme sans data.', style: TextStyle(color: Colors.grey, fontSize: 12)),
             ],
           ),
         ),
