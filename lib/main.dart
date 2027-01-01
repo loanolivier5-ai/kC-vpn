@@ -7,6 +7,7 @@ import 'services/utilisateur_service.dart';
 import 'screens/accueil_screen.dart';
 import 'screens/forfaits_screen.dart';
 import 'screens/parametres_screen.dart';
+import 'pages/journal_page.dart';
 import 'admin/admin_home_screen.dart';
 
 // Mettre à true uniquement dans le build destiné à l'admin
@@ -51,6 +52,7 @@ class _KCVpnAppState extends State<KCVpnApp> {
           children: [
             const AccueilScreen(),
             ForfaitsScreen(),
+            const JournalPage(),
             ParametresScreen(
               token: 'KC-4F2A-9B01-7C3D',
               nombreParrains: 2,
@@ -71,6 +73,7 @@ class _KCVpnAppState extends State<KCVpnApp> {
           destinations: const [
             NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Accueil'),
             NavigationDestination(icon: Icon(Icons.sim_card_outlined), label: 'Forfaits'),
+            NavigationDestination(icon: Icon(Icons.article_outlined), label: 'Journal'),
             NavigationDestination(icon: Icon(Icons.settings_outlined), label: 'Paramètres'),
           ],
         ),
