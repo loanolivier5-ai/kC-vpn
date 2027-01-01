@@ -43,9 +43,11 @@ class _PartageScreenState extends State<PartageScreen> {
     }
   }
 
-  void _copier(String valeur, String label) {
-    Clipboard.setData(ClipboardData(text: valeur));
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$label copié')));
+  Future<void> _copier(String valeur, String label) async {
+    if (valeur.isEmpty) return;
+    await Clipboard.setData(ClipboardData(text: valeur));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$label copié : $valeur')));
   }
 
   @override

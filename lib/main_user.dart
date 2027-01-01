@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:provider/provider.dart';
 import 'theme/app_theme.dart';
 import 'services/vpn_service.dart';
@@ -31,6 +32,35 @@ class KCVpnUserApp extends StatefulWidget {
 class _KCVpnUserAppState extends State<KCVpnUserApp> {
   KCThemeMode modeTheme = KCThemeMode.systeme;
   String langue = 'fr';
+
+  @override
+  void initState() {
+    super.initState();
+    _chargerPrefs();
+  }
+
+  Future<void> _chargerPrefs() async {
+    final prefs = await SharedPreferences.getInstance();
+    final th = prefs.getString('kc_theme');
+    final lg = prefs.getString('kc_langue');
+    if (!mounted) return;
+    setState(() {
+      if (th == 'clair') modeTheme = KCThemeMode.clair;
+      else if (th == 'sombre') modeTheme = KCThemeMode.sombre;
+      else if (th == 'systeme') modeTheme = KCThemeMode.systeme;
+      if (lg != null && lg.isNotEmpty) { langue = lg; Tr.langue = lg; }
+    });
+  }
+
+  Future<void> _sauverTheme(KCThemeMode m) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('kc_theme', m.name);
+  }
+
+  Future<void> _sauverLangue(String l) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('kc_langue', l);
+  }
   int ongletActif = 0;
 
   @override
@@ -53,9 +83,9 @@ class _KCVpnUserAppState extends State<KCVpnUserApp> {
               token: userService.tokenActif ?? '',
               nombreParrains: userService.nombreParrains,
               modeTheme: modeTheme,
-              onChangerTheme: (m) => setState(() => modeTheme = m),
+              onChangerTheme: (m) { setState(() => modeTheme = m); _sauverTheme(m); },
               langue: langue,
-              onChangerLangue: (l) => setState(() { langue = l; Tr.langue = l; }),
+              onChangerLangue: (l) { setState(() { langue = l; Tr.langue = l; }); _sauverLangue(l); },
               estVersionAdmin: false,
               onOuvrirAdmin: null,
             ),
