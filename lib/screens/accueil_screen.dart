@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../theme/app_theme.dart';
 import '../config/app_config.dart';
+import '../models/forfait.dart';
 import '../services/vpn_service.dart';
 import '../services/vpn_native_bridge.dart';
 import '../services/client_api_service.dart';
@@ -291,32 +292,44 @@ class _AccueilScreenState extends State<AccueilScreen> {
   }
 
   Widget _carteForfaitActif(BuildContext context, VpnService vpn) {
-    final compte = _compte;
-    final totalGo = compte?.trafficGo ?? 0;
-    final consommeGo = (vpn.totalGoCumule).clamp(0, totalGo > 0 ? totalGo : 1);
-    final restantGo = (totalGo - consommeGo).clamp(0, totalGo > 0 ? totalGo : 0);
+    final f = forfaitsParDefaut.firstWhere((e) => e.badge == 'BEST SELLER', orElse: () => forfaitsParDefaut.first);
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(compte?.username ?? '—', style: Theme.of(context).textTheme.titleLarge),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(22),
+        onTap: () => _choisirBestSeller(f),
+        child: Container(
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), border: Border.all(color: KCColors.green, width: 2)),
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(f.nom, style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 4),
-                Text('${restantGo.toStringAsFixed(1)} Go restants', style: const TextStyle(color: KCColors.textMuted)),
-              ],
-            ),
-            Text('${compte?.days ?? 0} j', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 24, color: KCColors.green)),
-          ],
+                const Text('5 Go - 3 jours', style: TextStyle(color: KCColors.textMuted)),
+                const SizedBox(height: 8),
+                Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), decoration: BoxDecoration(border: Border.all(color: KCColors.green), borderRadius: BorderRadius.circular(20)), child: const Text('BEST SELLER', style: TextStyle(fontSize: 11, color: KCColors.green, fontWeight: FontWeight.w700))),
+              ])),
+              Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                const Text('500 F', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18, color: KCColors.green)),
+                const SizedBox(height: 8),
+                OutlinedButton(onPressed: () => _choisirBestSeller(f), child: const Text('Choisir')),
+              ]),
+            ]),
+          ),
         ),
       ),
     );
   }
 
-  Widget _carteCourbes(BuildContext context, VpnService vpn) {
+  Future<void> _choisirBestSeller(Forfait f) async {
+    final monCode = await _storage.read(key: 'kc_mon_code') ?? '';
+    final msg = Uri.encodeComponent('Bonjour KC-vpn, je veux commander le forfait ${f.nom} - 5 Go - 3 jours - 500 F. Mon code : $monCode');
+    final uri = Uri.parse('https://wa.me/${AppConfig.whatsappNumero}?text=$msg');
+    final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!ok && mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('WhatsApp non disponible. Numero : ${AppConfig.whatsappAffichage}')));
+  }
+
+Widget _carteCourbes(BuildContext context, VpnService vpn) {
     final hist = vpn.historiqueSession;
     final last60 = hist.length > 60 ? hist.sublist(hist.length - 60) : hist;
     return Card(
