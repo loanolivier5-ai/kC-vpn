@@ -6,6 +6,8 @@ import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'log_service.dart';
+import 'payload_selector.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 enum KCVpnStatus { deconnecte, connexionEnCours, connecte, erreur }
 
@@ -28,7 +30,7 @@ class IdentifiantsSsh {
     required this.port,
     required this.username,
     required this.password,
-    this.payloadHost = 'yamo.mtn.cm:80',
+    this.payloadHost = '',
     this.payloadTemplate = '',
   });
 }
@@ -127,7 +129,31 @@ class VpnService extends ChangeNotifier {
   IdentifiantsSsh? _dernierIdentifiants;
   List<int>? _derniereStats;
 
-  Future<void> connecter(IdentifiantsSsh identifiants) async {
+  Future<void> connecter(IdentifiantsSsh identifiants, {String sim = '', String typeCode = ''}) async {
+    // Hosts modifiables depuis PayloadScreen
+    if (sim.isNotEmpty && typeCode.isNotEmpty) {
+      const storage = FlutterSecureStorage();
+      final hostMtn = await storage.read(key: 'kc_payload_host_mtn') ?? '';
+      final hostOrange = await storage.read(key: 'kc_payload_host_orange') ?? '';
+      final tplMtn = await storage.read(key: 'kc_payload_template_mtn') ?? '';
+      final tplOrange = await storage.read(key: 'kc_payload_template_orange') ?? '';
+      final choix = PayloadSelector.choisir(
+        sim: sim,
+        typeCode: typeCode,
+        payloadHostMtn: hostMtn,
+        payloadTemplateMtn: tplMtn,
+        payloadHostOrange: hostOrange,
+        payloadTemplateOrange: tplOrange,
+      );
+      identifiants = IdentifiantsSsh(
+        host: identifiants.host,
+        port: identifiants.port,
+        username: identifiants.username,
+        password: identifiants.password,
+        payloadHost: choix.payloadHost,
+        payloadTemplate: choix.payloadTemplate,
+      );
+    }
     _userCumul = identifiants.username;
     await _chargerCumul();
     _dernierIdentifiants = identifiants;
