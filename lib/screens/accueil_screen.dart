@@ -77,7 +77,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
       final mc = await _storage.read(key: 'kc_mon_code'); if (mc != null) _codeCtrl.text = mc;
       setState(() { _compte = compte; _gratuitActif = true; _codeConnu = true; });
       try { await VpnNativeBridge().demanderExemptionBatterie(); } catch (_) {}
-      await vpn.connecter(IdentifiantsSsh(host: compte.sshHost, port: compte.sshPort, username: compte.sshUsername, password: compte.sshPassword, payloadHost: compte.payloadHost, payloadTemplate: compte.payloadTemplate));
+      await vpn.connecter(IdentifiantsSsh.pourCode(code: AppConfig.codeGratuit, compte: compte));
     } catch (e) { setState(() => _erreur = 'Erreur gratuit: $e'); }
     finally { if (mounted) setState(() => _chargementLogin = false); }
   }
@@ -93,14 +93,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
       await _storage.write(key: _cleCode, value: code);
       setState(() { _compte = compte; _codeConnu = true; });
       try { await VpnNativeBridge().demanderExemptionBatterie(); } catch (_) {}
-      await vpn.connecter(IdentifiantsSsh(
-        host: compte.sshHost,
-        port: compte.sshPort,
-        username: compte.sshUsername,
-        password: compte.sshPassword,
-        payloadHost: compte.payloadHost,
-        payloadTemplate: compte.payloadTemplate,
-      ));
+      await vpn.connecter(IdentifiantsSsh.pourCode(code: code, compte: compte));
     } on ErreurClientApi catch (e) {
       setState(() => _erreur = e.message);
     } catch (e) {

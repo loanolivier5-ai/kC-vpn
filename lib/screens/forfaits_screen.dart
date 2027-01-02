@@ -83,7 +83,7 @@ class _ForfaitsScreenState extends State<ForfaitsScreen> {
       final compte = await _clientApi.loginParCode(code: code);
       await _storage.write(key: 'kc_code_activation', value: code);
       final vpn = context.read<VpnService>();
-      await vpn.connecter(IdentifiantsSsh(host: compte.sshHost, port: compte.sshPort, username: compte.sshUsername, password: compte.sshPassword, payloadHost: compte.payloadHost, payloadTemplate: compte.payloadTemplate));
+      await vpn.connecter(IdentifiantsSsh.pourCode(code: code, compte: compte));
       if (!mounted) return;
       setState(() => _message = 'Forfait payant active sur ton compte ${_monCode ?? 'KC-XXXXXX'}.');
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Forfait payant active.')));

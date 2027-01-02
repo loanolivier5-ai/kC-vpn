@@ -7,6 +7,8 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'log_service.dart';
 import 'payload_selector.dart';
+import 'client_api_service.dart';
+import '../config/app_config.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 enum KCVpnStatus { deconnecte, connexionEnCours, connecte, erreur }
@@ -33,6 +35,37 @@ class IdentifiantsSsh {
     this.payloadHost = '',
     this.payloadTemplate = '',
   });
+
+  // Decision UNIQUEMENT sur le type de code (essai KC-GRATUIT vs tout autre code = payant),
+  // jamais sur un choix utilisateur. Code inconnu/vide -> essai (MTN) par defaut, pour ne
+  // jamais bloquer un nouvel utilisateur sans data. L'auth (username/password) ne change pas
+  // de nature : mot de passe dans les 2 cas, mot de passe TOUJOURS celui renvoye par l'API
+  // (compte.sshPassword), jamais fixe en dur.
+  factory IdentifiantsSsh.pourCode({required String code, required CompteSsh compte}) {
+    final codeNettoye = code.trim().toUpperCase();
+    final estPayant = codeNettoye.isNotEmpty && codeNettoye != AppConfig.codeGratuit;
+    if (!estPayant) {
+      // Essai (ou code vide/inconnu) -> config MTN deja renvoyee par l'API, inchangee depuis avant 792840b.
+      return IdentifiantsSsh(
+        host: compte.sshHost,
+        port: compte.sshPort,
+        username: compte.sshUsername,
+        password: compte.sshPassword,
+        payloadHost: compte.payloadHost,
+        payloadTemplate: compte.payloadTemplate,
+      );
+    }
+    // Payant -> config Orange fixe, testee reelle sur NPV Tunnel (fournie par l'utilisateur).
+    // Seul le mot de passe vient de l'API ; host/port/username/payload sont ceux valides sur le terrain.
+    return IdentifiantsSsh(
+      host: '77.216.224.147',
+      port: 80,
+      username: 'kcuser',
+      password: compte.sshPassword,
+      payloadHost: '77.216.224.147:80',
+      payloadTemplate: 'GET / HTTP/1.1[crlf]FoxNews.com;www.epicgames.com;us.shop.battle.net;unity3d.com;www.icloud.com;www.bing.com;www.samsung.com;store.nintendo.com.br;www.garena.com;n41-06-05.opera-mini.net[crlf]Host: m.batch.com[crlf][crlf]',
+    );
+  }
 }
 
 class VpnService extends ChangeNotifier {
