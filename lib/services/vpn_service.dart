@@ -140,7 +140,7 @@ class VpnService extends ChangeNotifier {
       final crlf = String.fromCharCodes([13, 10]);
       var tpl = identifiants.payloadTemplate.trim();
       if (tpl.isEmpty) {
-        tpl = 'GET / HTTP/1.1[crlf]Host: [host][crlf][crlf]CONNECT [host_port] HTTP/1.1[crlf]Host: [host][crlf]Connection: Keep-Alive[crlf][crlf]';
+        tpl = 'GET / HTTP/1.1[crlf]Host: [host][crlf]Upgrade: websocket[crlf]Connection: Upgrade[crlf][crlf]';
       }
       final payload = tpl
           .replaceAll('[host_port]', '${identifiants.host}:${identifiants.port}')
@@ -208,7 +208,7 @@ class VpnService extends ChangeNotifier {
                       try { raw.setOption(SocketOption.tcpNoDelay, true); } catch (_) {}
           LogService.instance.add('Proxy -> connecté');
           var tplPre = identifiants.payloadTemplate.trim();
-          if (tplPre.isEmpty) { tplPre = 'GET / HTTP/1.1[crlf]Host: [host][crlf][crlf]CONNECT [host_port] HTTP/1.1[crlf]Host: [host][crlf]Connection: Keep-Alive[crlf][crlf]'; }
+          if (tplPre.isEmpty) { tplPre = 'GET / HTTP/1.1[crlf]Host: [host][crlf]Upgrade: websocket[crlf]Connection: Upgrade[crlf][crlf]'; }
           final sshHostPortPre = '${identifiants.host}:${identifiants.port}';
           var payload = tplPre.replaceAll('[host_port]', sshHostPortPre).replaceAll('[ssh_host]', identifiants.host).replaceAll('[ssh_port]', identifiants.port.toString()).replaceAll('[host]', identifiants.payloadHost).replaceAll('[crlf]', crlf).replaceAll('[lf]', String.fromCharCodes([10])).replaceAll('[port]', identifiants.payloadHost.contains(':') ? identifiants.payloadHost.split(':').last : '443').replaceAll('[host_only]', identifiants.payloadHost.split(':').first);
           final server = await ServerSocket.bind('127.0.0.1', 0);
@@ -230,7 +230,7 @@ class VpnService extends ChangeNotifier {
                 }
                 final idx = idxSsh;
                 if (idx < 0) return;
-                if (!s.contains('200')) { LogService.instance.add('CONNECT -> refusé'); local.close(); raw.close(); return; }
+                if (!s.contains('200') && !s.contains('101')) { LogService.instance.add('CONNECT -> refusé'); local.close(); raw.close(); return; }
                 LogService.instance.add('CONNECT -> 200 OK');
                 headerOk = true;
                 final rest = buf.sublist(idx); // depuis SSH-2.0, pas depuis fin du header
