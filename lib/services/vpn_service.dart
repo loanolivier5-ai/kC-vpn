@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'log_service.dart';
 import 'payload_selector.dart';
+import 'ssh_key_service.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 enum KCVpnStatus { deconnecte, connexionEnCours, connecte, erreur }
@@ -218,9 +219,24 @@ class VpnService extends ChangeNotifier {
         }
       } else { sshSocket = await SSHSocket.connect(identifiants.host, identifiants.port); }
       final socket = sshSocket;
+      // Operateur par cle (username serveur 'root', cf. ssh_orange_client.dart) : on ajoute la cle
+      // privee locale en plus du mot de passe deja prevu. dartssh2 essaie publickey puis password
+      // dans cet ordre (voir doc SSHClient) -> 1ere connexion: cle pas encore connue du serveur,
+      // bascule auto sur le mot de passe ; connexions suivantes, une fois la cle envoyee et acceptee
+      // cote serveur: auth par cle seule, plus de mot de passe demande.
+      // Pour tout autre operateur (username != 'root'), identitesCle reste null : flux inchange.
+      List<SSHKeyPair>? identitesCle;
+      if (identifiants.username == 'root') {
+        try {
+          identitesCle = [SSHKeyPair.parse(await SshKeyService.getClePriveePem())];
+        } catch (e) {
+          LogService.instance.add('Cle SSH indisponible, mot de passe seul: $e');
+        }
+      }
       final client = SSHClient(
         socket,
         username: identifiants.username,
+        identities: identitesCle,
         onPasswordRequest: () => identifiants.password,
         handshakeTimeout: const Duration(seconds: 30),
         authTimeout: const Duration(seconds: 30),
