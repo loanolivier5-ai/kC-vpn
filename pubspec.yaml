@@ -12,7 +12,7 @@ dependencies:
   cupertino_icons: ^1.0.6
   provider: ^6.1.2
   fl_chart: ^0.68.0
-  dartssh2: ^2.22.0
+  dartssh2: 2.22.0 # version figée (voir commentaire CI plus bas) : pas de pubspec.lock versionné, donc un caret laisse flutter pub get dériver vers une version plus récente à chaque run CI
   shared_preferences: ^2.2.3
   flutter_secure_storage: ^9.2.2
   http: ^1.2.1
